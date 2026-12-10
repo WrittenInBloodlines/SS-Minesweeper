@@ -694,7 +694,7 @@ public class MinesweeperView extends View {
 
     private void movePlayer(int dx, int dy) {
         long now = SystemClock.elapsedRealtime();
-        if (lastDirectionMoveAt > 0L && now - lastDirectionMoveAt < 500L) return;
+        if (lastDirectionMoveAt > 0L && now - lastDirectionMoveAt < 250L) return;
         lastDirectionMoveAt = now;
         if (!started) {
             started = true;
