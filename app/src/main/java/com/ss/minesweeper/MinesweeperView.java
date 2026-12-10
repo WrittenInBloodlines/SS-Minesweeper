@@ -42,6 +42,7 @@ public class MinesweeperView extends View {
     private boolean haptics = true;
     private boolean paused = false;
     private float playerX = 0f, playerY = 0f;
+    private int worldOriginX = 0, worldOriginY = 0;
     private long lastFrame = 0L;
     private long lastDirectionMoveAt = 0L;
     private long elapsedBefore = 0L;
@@ -61,7 +62,12 @@ public class MinesweeperView extends View {
         loadProgress();
         // Fresh worlds begin with an automatically opened safe clearing.
         if (!started && revealed.isEmpty()) {
-            revealAt(0, 0);
+            java.util.Random random = new java.util.Random();
+            worldOriginX = random.nextInt(200001) - 100000;
+            worldOriginY = random.nextInt(200001) - 100000;
+            playerX = worldOriginX;
+            playerY = worldOriginY;
+            revealAt(worldOriginX, worldOriginY);
             saveProgress();
         }
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
@@ -80,6 +86,8 @@ public class MinesweeperView extends View {
         flagsPlacedTotal = prefs.getLong("flags_placed", 0L);
         playerX = Math.round(prefs.getFloat("player_x", 0f));
         playerY = Math.round(prefs.getFloat("player_y", 0f));
+        worldOriginX = prefs.getInt("world_origin_x", 0);
+        worldOriginY = prefs.getInt("world_origin_y", 0);
         selectedTheme = prefs.getInt("theme", 0);
         haptics = prefs.getBoolean("haptics", true);
         revealed.addAll(readLongSet(prefs.getStringSet("revealed", null)));
@@ -117,6 +125,8 @@ public class MinesweeperView extends View {
         e.putLong("flags_placed", flagsPlacedTotal);
         e.putFloat("player_x", playerX);
         e.putFloat("player_y", playerY);
+        e.putInt("world_origin_x", worldOriginX);
+        e.putInt("world_origin_y", worldOriginY);
         e.putInt("theme", selectedTheme);
         e.putBoolean("haptics", haptics);
         e.putStringSet("revealed", stringSetFromLongs(revealed));
@@ -203,11 +213,13 @@ public class MinesweeperView extends View {
     }
 
     private boolean isMine(int x, int y) {
-        int ring = Math.max(Math.abs(x), Math.abs(y));
+        int relativeX = x - worldOriginX;
+        int relativeY = y - worldOriginY;
+        int ring = Math.max(Math.abs(relativeX), Math.abs(relativeY));
         if (ring <= 1) return false;
         // A guaranteed mine ring keeps the edge of the starting clearing numbered.
-        if (ring == 3) return ((x + y) & 1) == 0;
-        long seed = mix((((long) x) * 0x9E3779B97F4A7C15L) ^ (((long) y) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
+        if (ring == 3) return ((relativeX + relativeY) & 1) == 0;
+        long seed = mix((((long) relativeX) * 0x9E3779B97F4A7C15L) ^ (((long) relativeY) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
         double value = (seed >>> 11) * 0x1.0p-53;
         return value < 0.12;
     }
