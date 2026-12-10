@@ -72,6 +72,7 @@ public class MinesweeperView extends View {
             revealAt(worldOriginX, worldOriginY);
             saveProgress();
         }
+        checkAchievements();
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
@@ -728,7 +729,7 @@ public class MinesweeperView extends View {
         } else if (screen == SHOP) {
             float top = card.top + dp(87);
             for (int i = 0; i < THEMES.length; i++) {
-                float rowY = card.top + dp(108 + i * 48);
+                float rowY = card.top + dp(119 + i * 43);
                 if (rowY > card.bottom - dp(62)) break;
                 if (y >= rowY - dp(21) && y <= rowY + dp(21)) {
                     if (unlockedThemes.contains(i)) {
