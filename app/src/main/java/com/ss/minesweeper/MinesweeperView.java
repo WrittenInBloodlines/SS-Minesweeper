@@ -72,8 +72,8 @@ public class MinesweeperView extends View {
         elapsedBefore = prefs.getLong("elapsed", 0L);
         discoveredTotal = prefs.getLong("discovered", 0L);
         flagsPlacedTotal = prefs.getLong("flags_placed", 0L);
-        playerX = prefs.getFloat("player_x", 0f);
-        playerY = prefs.getFloat("player_y", 0f);
+        playerX = Math.round(prefs.getFloat("player_x", 0f));
+        playerY = Math.round(prefs.getFloat("player_y", 0f));
         selectedTheme = prefs.getInt("theme", 0);
         haptics = prefs.getBoolean("haptics", true);
         revealed.addAll(readLongSet(prefs.getStringSet("revealed", null)));
