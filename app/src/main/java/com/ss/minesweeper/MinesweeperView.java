@@ -561,7 +561,9 @@ public class MinesweeperView extends View {
             p.setColor(0xFFE8C77A);
             p.setTextSize(dp(13));
             c.drawText(achievements.size() + " milestones unlocked", card.centerX(), card.top + dp(119), p);
-            int first = Math.max(0, Math.min(MILESTONES.length - 7, MILESTONES.length - 7));
+            int nextIndex = 0;
+            while (nextIndex < MILESTONES.length && achievements.contains(MILESTONES[nextIndex])) nextIndex++;
+            int first = Math.max(0, Math.min(MILESTONES.length - 7, nextIndex - 3));
             for (int i = first; i < MILESTONES.length; i++) {
                 float y = card.top + dp(151 + (i - first) * 39);
                 if (y > card.bottom - dp(58)) break;
