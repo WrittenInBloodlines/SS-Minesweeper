@@ -18,7 +18,7 @@ public class MinesweeperView extends View {
     private static final int[] MILESTONES = {500, 1000, 2000, 2500, 3000, 5000};
     private static final String[] THEMES = {"Classic", "Crimson", "Ocean", "Violet", "Golden", "Mint", "Rose", "Midnight"};
     private static final int[][] THEME_COLORS = {
-            {0xFF31594B, 0xFF24463B, 0xFF7FAF91},
+            {0xFF31594B, 0xFF24463B, 0xFFE34B4B},
             {0xFF713B43, 0xFF552C35, 0xFFE58B91},
             {0xFF31566E, 0xFF244255, 0xFF7EC5E8},
             {0xFF57436F, 0xFF403252, 0xFFC1A0EF},
@@ -321,7 +321,7 @@ public class MinesweeperView extends View {
                         c.drawCircle(sx, sy, dp(3), p);
                     }
                 }
-                if (flags.contains(k)) drawFlag(c, sx, sy, 0xFFE34B4B);
+                if (flags.contains(k)) drawFlag(c, sx, sy, accent);
             }
         }
         drawPlayer(c, getWidth() / 2f, getHeight() / 2f);
