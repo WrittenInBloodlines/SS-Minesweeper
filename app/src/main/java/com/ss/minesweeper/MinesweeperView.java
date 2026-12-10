@@ -749,8 +749,11 @@ public class MinesweeperView extends View {
                 return;
             }
             if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
-        } else if (screen == STATS) {
-            if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
+        } else if (screen == STATS || screen == ACHIEVEMENTS) {
+            if (y >= card.bottom - dp(62)) {
+                screen = PAUSE;
+                invalidate();
+            }
         }
     }
 
