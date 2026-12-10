@@ -205,10 +205,10 @@ public class MinesweeperView extends View {
         int ring = Math.max(Math.abs(x), Math.abs(y));
         if (ring <= 1) return false;
         // A guaranteed mine ring keeps the edge of the starting clearing numbered.
-        if (ring == 3) return true;
+        if (ring == 3) return ((x + y) & 1) == 0;
         long seed = mix((((long) x) * 0x9E3779B97F4A7C15L) ^ (((long) y) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
         double value = (seed >>> 11) * 0x1.0p-53;
-        return value < 0.16;
+        return value < 0.12;
     }
 
     private int numberAt(int x, int y) {
@@ -250,7 +250,13 @@ public class MinesweeperView extends View {
     private void checkPlayerTile() {
         int x = Math.round(playerX), y = Math.round(playerY);
         long k = key(x, y);
-        if (!flags.contains(k)) revealAt(x, y);
+        if (flags.contains(k)) return;
+        if (isMine(x, y)) {
+            hitMines.add(k);
+            saveProgress();
+            return;
+        }
+        revealAt(x, y);
     }
 
     private int nextMilestone(int index) {
@@ -410,7 +416,7 @@ public class MinesweeperView extends View {
     }
 
     private void drawDirectionPad(Canvas c) {
-        float cx = dp(91), cy = getHeight() - dp(112), size = dp(43), gap = dp(5);
+        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(6);
         drawDirectionButton(c, new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap), "↑");
         drawDirectionButton(c, new RectF(cx - size - gap, cy - size / 2f, cx - gap, cy + size / 2f), "←");
         drawDirectionButton(c, new RectF(cx + gap, cy - size / 2f, cx + size + gap, cy + size / 2f), "→");
@@ -654,7 +660,7 @@ public class MinesweeperView extends View {
     }
 
     private boolean handleDirectionTap(float x, float y) {
-        float cx = dp(91), cy = getHeight() - dp(112), size = dp(43), gap = dp(5);
+        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(6);
         if (new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap).contains(x, y)) {
             movePlayer(0, -1); return true;
         }
