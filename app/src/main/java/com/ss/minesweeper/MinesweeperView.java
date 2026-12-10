@@ -14,9 +14,10 @@ import java.util.Locale;
 import java.util.Set;
 
 public class MinesweeperView extends View {
-    private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4;
-    private static final int[] MILESTONES = {500, 1000, 2000, 2500, 3000, 5000};
-    private static final String[] THEMES = {"Classic", "Crimson", "Ocean", "Violet", "Golden", "Mint", "Rose", "Midnight"};
+    private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5;
+    private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
+    private static final int[] THEME_MILESTONES = {0, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000};
+    private static final String[] THEMES = {"Classic", "Crimson", "Ocean", "Violet", "Golden", "Mint", "Rose", "Midnight", "Christmas"};
     private static final int[][] THEME_COLORS = {
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B},
             {0xFF713B43, 0xFF552C35, 0xFFE58B91},
@@ -25,7 +26,8 @@ public class MinesweeperView extends View {
             {0xFF796039, 0xFF59472B, 0xFFE9C36E},
             {0xFF3C665C, 0xFF2C5048, 0xFF9AD9C2},
             {0xFF78465D, 0xFF593448, 0xFFEAAAC6},
-            {0xFF424B63, 0xFF30384D, 0xFF9EADD8}
+            {0xFF424B63, 0xFF30384D, 0xFF9EADD8},
+            {0xFF315B45, 0xFF203F32, 0xFFE45B55}
     };
 
     private final Paint p = new Paint(3);
@@ -278,20 +280,22 @@ public class MinesweeperView extends View {
     }
 
     private void checkAchievements() {
-        int index = 0;
-        while (discoveredTotal >= nextMilestone(index)) {
-            int target = nextMilestone(index);
-            if (!achievements.contains(target)) {
+        for (int target : MILESTONES) {
+            if (discoveredTotal >= target && !achievements.contains(target)) {
                 achievements.add(target);
-                int themeIndex = Math.min(THEMES.length - 1, 1 + achievements.size() - 1);
-                unlockedThemes.add(themeIndex);
                 achievementBanner = "Achievement unlocked  •  " + target + " tiles";
                 achievementBannerUntil = SystemClock.elapsedRealtime() + 3200L;
                 saveProgress();
                 if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             }
-            index++;
-            if (index > 10000) break;
+        }
+        for (int i = 1; i < THEME_MILESTONES.length; i++) {
+            if (discoveredTotal >= THEME_MILESTONES[i] && !unlockedThemes.contains(i)) {
+                unlockedThemes.add(i);
+                achievementBanner = THEMES[i] + " flag unlocked!";
+                achievementBannerUntil = SystemClock.elapsedRealtime() + 3200L;
+                saveProgress();
+            }
         }
     }
 
@@ -423,11 +427,6 @@ public class MinesweeperView extends View {
         c.drawText("Ⅱ", pad + dp(24), pad + dp(32), p);
 
         p.setColor(0xDD17231F);
-        c.drawRoundRect(new RectF(pad + dp(58), pad, pad + dp(106), pad + dp(48)), dp(15), dp(15), p);
-        p.setColor(0xFFE8C77A);
-        p.setTextSize(dp(23));
-        c.drawText("★", pad + dp(82), pad + dp(32), p);
-
         p.setColor(0xDD17231F);
         RectF timer = new RectF(getWidth() / 2f - dp(66), pad, getWidth() / 2f + dp(66), pad + dp(42));
         c.drawRoundRect(timer, dp(14), dp(14), p);
@@ -483,71 +482,172 @@ public class MinesweeperView extends View {
     }
 
     private void drawMenu(Canvas c) {
-        p.setColor(0xB9000000);
+        p.setColor(0xD9000000);
         c.drawRect(0, 0, getWidth(), getHeight(), p);
-        float cardW = Math.min(getWidth() - dp(34), dp(370));
-        float cardH = Math.min(getHeight() - dp(90), dp(560));
-        RectF card = new RectF((getWidth() - cardW) / 2f, (getHeight() - cardH) / 2f,
-                (getWidth() + cardW) / 2f, (getHeight() + cardH) / 2f);
-        p.setColor(0xFF1C2A25);
-        c.drawRoundRect(card, dp(24), dp(24), p);
+        RectF card = menuCard();
+        p.setColor(0xFF17231F);
+        c.drawRoundRect(card, dp(25), dp(25), p);
+        p.setColor(0xFF344A3F);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1));
+        c.drawRoundRect(card, dp(25), dp(25), p);
+        p.setStyle(Paint.Style.FILL);
+
         p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(0xFFF4F0E5);
+        p.setColor(0xFFE8C77A);
+        p.setTextSize(dp(10));
         p.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        c.drawText("S • S   /   MINESWEEPER", card.centerX(), card.top + dp(27), p);
+        p.setColor(0xFFF4F0E5);
         p.setTextSize(dp(25));
-        String title = screen == PAUSE ? "Paused" : screen == SHOP ? "Flag shop" : screen == SETTINGS ? "Settings" : "Statistics";
-        c.drawText(title, card.centerX(), card.top + dp(48), p);
+        String title = screen == PAUSE ? "Paused" : screen == SHOP ? "Flag shop" : screen == SETTINGS ? "Settings" : screen == STATS ? "Statistics" : "Achievements";
+        c.drawText(title, card.centerX(), card.top + dp(57), p);
         p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setColor(0xFF9FB5A8);
+        p.setTextSize(dp(11));
+        String subtitle = screen == PAUSE ? "Take a breather, explorer" :
+                screen == SHOP ? "A little style for your next expedition" :
+                screen == SETTINGS ? "Make the world feel right" :
+                screen == STATS ? "Your journey so far" : "Small steps, big discoveries";
+        c.drawText(subtitle, card.centerX(), card.top + dp(79), p);
+        p.setColor(0xFF536B5C);
+        c.drawLine(card.left + dp(22), card.top + dp(94), card.right - dp(22), card.top + dp(94), p);
+
         if (screen == PAUSE) {
-            drawMenuButton(c, card, 0, "Resume", "Continue exploring");
-            drawMenuButton(c, card, 1, "Shop", "Unlock flag themes");
+            drawMenuButton(c, card, 0, "Resume", "Back to exploring");
+            drawMenuButton(c, card, 1, "Flag shop", "Preview and equip flag styles");
             drawMenuButton(c, card, 2, "Settings", "Game preferences");
-            drawMenuButton(c, card, 3, "Stats", "Your exploration record");
+            drawMenuButton(c, card, 3, "Statistics", "Your exploration record");
+            drawMenuButton(c, card, 4, "Achievements", "Milestones and rewards");
         } else if (screen == SHOP) {
-            p.setTextSize(dp(12));
-            p.setColor(0xFFB9C9BE);
-            c.drawText("Earn new flag styles by discovering tiles", card.centerX(), card.top + dp(76), p);
             for (int i = 0; i < THEMES.length; i++) {
-                float y = card.top + dp(108 + i * 48);
-                if (y > card.bottom - dp(62)) break;
+                float y = card.top + dp(119 + i * 43);
+                if (y > card.bottom - dp(53)) break;
                 boolean unlocked = unlockedThemes.contains(i);
-                p.setColor(unlocked ? THEME_COLORS[i][0] : 0xFF34413B);
-                c.drawRoundRect(new RectF(card.left + dp(18), y - dp(21), card.right - dp(18), y + dp(21)), dp(10), dp(10), p);
-                p.setColor(0xFFF4F0E5);
+                RectF row = new RectF(card.left + dp(16), y - dp(19), card.right - dp(16), y + dp(19));
+                p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A);
+                c.drawRoundRect(row, dp(10), dp(10), p);
+                drawFlagPreview(c, row.left + dp(24), y, THEME_COLORS[i][2], unlocked);
                 p.setTextAlign(Paint.Align.LEFT);
-                p.setTextSize(dp(14));
-                c.drawText(THEMES[i] + (unlocked ? (selectedTheme == i ? "  •  EQUIPPED" : "  •  UNLOCKED") : "  •  LOCKED"), card.left + dp(32), y + dp(5), p);
+                p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91);
+                p.setTextSize(dp(13));
+                p.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+                c.drawText(THEMES[i], row.left + dp(48), y + dp(4), p);
+                p.setTypeface(android.graphics.Typeface.DEFAULT);
                 p.setTextAlign(Paint.Align.RIGHT);
-                p.setTextSize(dp(11));
-                c.drawText(unlocked ? (selectedTheme == i ? "✓" : "SELECT") : milestoneForTheme(i) + " tiles", card.right - dp(30), y + dp(4), p);
+                p.setTextSize(dp(10));
+                if (unlocked) {
+                    p.setColor(selectedTheme == i ? 0xFFE8C77A : 0xFFB9C9BE);
+                    c.drawText(selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP", row.right - dp(10), y + dp(4), p);
+                } else {
+                    p.setColor(0xFF9AA99F);
+                    c.drawText(milestoneForTheme(i) + " tiles", row.right - dp(10), y + dp(4), p);
+                }
             }
             drawBottomButton(c, card, "Back");
         } else if (screen == SETTINGS) {
-            drawInfoRow(c, card, card.top + dp(115), "Haptic feedback", haptics ? "ON" : "OFF");
-            drawInfoRow(c, card, card.top + dp(175), "World", "Infinite");
-            drawInfoRow(c, card, card.top + dp(235), "Lives", "Unlimited");
+            drawSettingsRow(c, card, card.top + dp(132), "Haptic feedback", haptics ? "ON" : "OFF", "Tap to toggle");
+            drawSettingsRow(c, card, card.top + dp(202), "World size", "INFINITE", "Keep exploring forever");
+            drawSettingsRow(c, card, card.top + dp(272), "Lives", "UNLIMITED", "No game over");
             drawBottomButton(c, card, "Back");
-        } else {
-            drawStat(c, card, card.top + dp(115), "Tiles discovered", String.valueOf(discoveredTotal));
-            drawStat(c, card, card.top + dp(175), "Flags placed", String.valueOf(flagsPlacedTotal));
-            drawStat(c, card, card.top + dp(235), "Achievements unlocked", String.valueOf(achievements.size()));
-            drawStat(c, card, card.top + dp(295), "Time explored", formatTime(getElapsed()));
+        } else if (screen == STATS) {
+            drawStatCard(c, card, card.top + dp(122), "Tiles discovered", String.valueOf(discoveredTotal), "YOUR MAP");
+            drawStatCard(c, card, card.top + dp(190), "Flags placed", String.valueOf(flagsPlacedTotal), "MARKERS");
+            drawStatCard(c, card, card.top + dp(258), "Achievements", achievements.size() + " / " + MILESTONES.length, "MILESTONES");
+            drawStatCard(c, card, card.top + dp(326), "Time explored", formatTime(getElapsed()), "PLAY TIME");
+            drawBottomButton(c, card, "Back");
+        } else if (screen == ACHIEVEMENTS) {
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setColor(0xFFE8C77A);
+            p.setTextSize(dp(13));
+            c.drawText(achievements.size() + " milestones unlocked", card.centerX(), card.top + dp(119), p);
+            int first = Math.max(0, Math.min(MILESTONES.length - 7, MILESTONES.length - 7));
+            for (int i = first; i < MILESTONES.length; i++) {
+                float y = card.top + dp(151 + (i - first) * 39);
+                if (y > card.bottom - dp(58)) break;
+                boolean done = achievements.contains(MILESTONES[i]);
+                RectF row = new RectF(card.left + dp(20), y - dp(15), card.right - dp(20), y + dp(15));
+                p.setColor(done ? 0xFF304B3C : 0xFF222F2A);
+                c.drawRoundRect(row, dp(8), dp(8), p);
+                p.setTextAlign(Paint.Align.LEFT);
+                p.setColor(done ? 0xFFE8C77A : 0xFF829188);
+                p.setTextSize(dp(12));
+                c.drawText(done ? "✦" : "○", row.left + dp(12), y + dp(4), p);
+                p.setColor(done ? 0xFFF4F0E5 : 0xFF9AA99F);
+                c.drawText(MILESTONES[i] + " tiles discovered", row.left + dp(34), y + dp(4), p);
+                p.setTextAlign(Paint.Align.RIGHT);
+                c.drawText(done ? "UNLOCKED" : "LOCKED", row.right - dp(10), y + dp(4), p);
+            }
             drawBottomButton(c, card, "Back");
         }
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
+        p.setTextAlign(Paint.Align.CENTER);
+    }
+
+    private void drawFlagPreview(Canvas c, float x, float y, int color, boolean unlocked) {
+        p.setColor(0xFF101A16);
+        p.setStrokeWidth(dp(2));
+        c.drawLine(x, y - dp(11), x, y + dp(11), p);
+        c.drawLine(x - dp(5), y + dp(11), x + dp(5), y + dp(11), p);
+        p.setColor(unlocked ? color : 0xFF69766E);
+        PathFlag(c, x, y);
+    }
+
+    private void PathFlag(Canvas c, float x, float y) {
+        android.graphics.Path flag = new android.graphics.Path();
+        flag.moveTo(x, y - dp(11));
+        flag.lineTo(x + dp(15), y - dp(7));
+        flag.lineTo(x, y - dp(1));
+        flag.close();
+        c.drawPath(flag, p);
+    }
+
+    private void drawSettingsRow(Canvas c, RectF card, float y, String left, String right, String hint) {
+        RectF r = new RectF(card.left + dp(18), y - dp(25), card.right - dp(18), y + dp(25));
+        p.setColor(0xFF26382F);
+        c.drawRoundRect(r, dp(11), dp(11), p);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFFF1EEE4);
+        p.setTextSize(dp(13));
+        c.drawText(left, r.left + dp(12), y - dp(2), p);
+        p.setColor(0xFF9FB5A8);
+        p.setTextSize(dp(9));
+        c.drawText(hint, r.left + dp(12), y + dp(13), p);
+        p.setTextAlign(Paint.Align.RIGHT);
+        p.setColor(0xFFE8C77A);
+        p.setTextSize(dp(12));
+        c.drawText(right, r.right - dp(12), y + dp(4), p);
+    }
+
+    private void drawStatCard(Canvas c, RectF card, float y, String label, String value, String tag) {
+        RectF r = new RectF(card.left + dp(18), y - dp(25), card.right - dp(18), y + dp(25));
+        p.setColor(0xFF26382F);
+        c.drawRoundRect(r, dp(11), dp(11), p);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(0xFF9FB5A8);
+        p.setTextSize(dp(9));
+        c.drawText(tag, r.left + dp(12), y - dp(7), p);
+        p.setColor(0xFFF1EEE4);
+        p.setTextSize(dp(13));
+        c.drawText(label, r.left + dp(12), y + dp(12), p);
+        p.setTextAlign(Paint.Align.RIGHT);
+        p.setColor(0xFFE8C77A);
+        p.setTextSize(dp(16));
+        c.drawText(value, r.right - dp(12), y + dp(5), p);
     }
 
     private void drawMenuButton(Canvas c, RectF card, int index, String title, String subtitle) {
-        float y = card.top + dp(112 + index * 82);
-        RectF r = new RectF(card.left + dp(22), y, card.right - dp(22), y + dp(64));
+        float y = card.top + dp(108 + index * 68);
+        RectF r = new RectF(card.left + dp(20), y, card.right - dp(20), y + dp(56));
         p.setColor(0xFF2B3D35);
         c.drawRoundRect(r, dp(13), dp(13), p);
         p.setTextAlign(Paint.Align.CENTER);
         p.setColor(0xFFF4F0E5);
         p.setTextSize(dp(17));
-        c.drawText(title, r.centerX(), r.top + dp(27), p);
+        c.drawText(title, r.centerX(), r.top + dp(24), p);
         p.setColor(0xFFB9C9BE);
         p.setTextSize(dp(11));
-        c.drawText(subtitle, r.centerX(), r.top + dp(46), p);
+        c.drawText(subtitle, r.centerX(), r.top + dp(42), p);
     }
 
     private void drawBottomButton(Canvas c, RectF card, String label) {
@@ -582,9 +682,7 @@ public class MinesweeperView extends View {
     }
 
     private int milestoneForTheme(int theme) {
-        if (theme <= 1) return 500;
-        int index = theme - 1;
-        return index < MILESTONES.length ? MILESTONES[index] : 5000 + (index - MILESTONES.length + 1) * 1000;
+        return theme >= 0 && theme < THEME_MILESTONES.length ? THEME_MILESTONES[theme] : 0;
     }
 
     private RectF menuCard() {
@@ -613,13 +711,14 @@ public class MinesweeperView extends View {
     private void handleMenuTap(float x, float y) {
         RectF card = menuCard();
         if (screen == PAUSE) {
-            for (int i = 0; i < 4; i++) {
-                float top = card.top + dp(112 + i * 82);
-                if (x >= card.left + dp(22) && x <= card.right - dp(22) && y >= top && y <= top + dp(64)) {
+            for (int i = 0; i < 5; i++) {
+                float top = card.top + dp(108 + i * 68);
+                if (x >= card.left + dp(20) && x <= card.right - dp(20) && y >= top && y <= top + dp(56)) {
                     if (i == 0) resumeGame();
                     else if (i == 1) { screen = SHOP; menuScroll = 0; }
                     else if (i == 2) screen = SETTINGS;
-                    else screen = STATS;
+                    else if (i == 3) screen = STATS;
+                    else screen = ACHIEVEMENTS;
                     invalidate();
                     return;
                 }
@@ -640,7 +739,7 @@ public class MinesweeperView extends View {
             }
             if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
         } else if (screen == SETTINGS) {
-            if (y > card.top + dp(75) && y < card.top + dp(155)) {
+            if (y > card.top + dp(105) && y < card.top + dp(160)) {
                 haptics = !haptics;
                 saveProgress();
                 invalidate();
@@ -688,7 +787,7 @@ public class MinesweeperView extends View {
     }
 
     private boolean handleDirectionTap(float x, float y) {
-        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(6);
+        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(14);
         if (new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap).contains(x, y)) {
             movePlayer(0, -1); return true;
         }
