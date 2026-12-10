@@ -390,6 +390,12 @@ public class MinesweeperView extends View {
         c.drawText("Ⅱ", pad + dp(24), pad + dp(32), p);
 
         p.setColor(0xDD17231F);
+        c.drawRoundRect(new RectF(pad + dp(58), pad, pad + dp(106), pad + dp(48)), dp(15), dp(15), p);
+        p.setColor(0xFFE8C77A);
+        p.setTextSize(dp(23));
+        c.drawText("★", pad + dp(82), pad + dp(32), p);
+
+        p.setColor(0xDD17231F);
         RectF timer = new RectF(getWidth() / 2f - dp(66), pad, getWidth() / 2f + dp(66), pad + dp(42));
         c.drawRoundRect(timer, dp(14), dp(14), p);
         p.setColor(0xFFF2F2EA);
@@ -423,7 +429,8 @@ public class MinesweeperView extends View {
 
     private void drawAchievementBanner(Canvas c) {
         float w = Math.min(getWidth() - dp(32), dp(300));
-        RectF r = new RectF(getWidth() - w - dp(16), dp(76), getWidth() - dp(16), dp(130));
+        RectF r = new RectF(getWidth() - w - dp(16), getHeight() - dp(182),
+                getWidth() - dp(16), getHeight() - dp(128));
         p.setColor(0xF022302B);
         c.drawRoundRect(r, dp(13), dp(13), p);
         p.setColor(0xFFE8C77A);
