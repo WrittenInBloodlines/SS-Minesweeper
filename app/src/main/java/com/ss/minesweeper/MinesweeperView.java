@@ -38,14 +38,10 @@ public class MinesweeperView extends View {
     private int screen = GAME;
     private int selectedTheme = 0;
     private int menuScroll = 0;
-    private boolean flagMode = false;
     private boolean started = false;
     private boolean haptics = true;
     private boolean paused = false;
     private float playerX = 0f, playerY = 0f;
-    private float joyX = 0f, joyY = 0f;
-    private boolean joystickActive = false;
-    private float joystickTouchX, joystickTouchY;
     private long lastFrame = 0L;
     private long elapsedBefore = 0L;
     private long activeSince = 0L;
@@ -174,8 +170,6 @@ public class MinesweeperView extends View {
     private void openPause() {
         stopClock();
         paused = true;
-        joystickActive = false;
-        joyX = joyY = 0f;
         screen = PAUSE;
         saveProgress();
     }
@@ -288,16 +282,7 @@ public class MinesweeperView extends View {
     }
 
     private void updatePlayer() {
-        long now = SystemClock.elapsedRealtime();
-        if (lastFrame == 0L) lastFrame = now;
-        float dt = Math.min(0.06f, Math.max(0f, (now - lastFrame) / 1000f));
-        lastFrame = now;
-        if (joystickActive && !paused && screen == GAME) {
-            float speed = 3.15f;
-            playerX += joyX * speed * dt;
-            playerY += joyY * speed * dt;
-            checkPlayerTile();
-        }
+        lastFrame = SystemClock.elapsedRealtime();
     }
 
     private void drawWorld(Canvas c) {
@@ -318,7 +303,7 @@ public class MinesweeperView extends View {
                 if (hitMines.contains(k)) {
                     p.setColor(0xFFB63D3D);
                 } else if (known) {
-                    p.setColor((x + y) % 2 == 0 ? 0xFF263B34 : 0xFF2B433A);
+                    p.setColor((x + y) % 2 == 0 ? 0xFFE2D2B2 : 0xFFD4C19D);
                 } else {
                     p.setColor((x + y) % 2 == 0 ? light : dark);
                 }
@@ -336,7 +321,7 @@ public class MinesweeperView extends View {
                         c.drawCircle(sx, sy, dp(3), p);
                     }
                 }
-                if (flags.contains(k)) drawFlag(c, sx, sy, accent);
+                if (flags.contains(k)) drawFlag(c, sx, sy, 0xFFE34B4B);
             }
         }
         drawPlayer(c, getWidth() / 2f, getHeight() / 2f);
@@ -402,24 +387,31 @@ public class MinesweeperView extends View {
         p.setTextSize(dp(17));
         c.drawText(formatTime(getElapsed()), getWidth() / 2f, pad + dp(27), p);
 
-        float joyCx = dp(76), joyCy = getHeight() - dp(91), radius = dp(55);
-        p.setColor(0x55202E29);
-        c.drawCircle(joyCx, joyCy, radius, p);
-        p.setColor(0x777FAF91);
-        c.drawCircle(joyCx + joyX * dp(23), joyCy + joyY * dp(23), dp(24), p);
-
-        float flagCx = getWidth() - dp(70), flagCy = getHeight() - dp(86);
-        p.setColor(flagMode ? 0xFFB88C4B : 0xDD263B34);
-        c.drawCircle(flagCx, flagCy, dp(34), p);
-        drawFlag(c, flagCx, flagCy - dp(1), 0xFFFFE6A6);
-        p.setColor(0xFFF2F2EA);
-        p.setTextSize(dp(10));
-        c.drawText(flagMode ? "FLAG ON" : "FLAG", flagCx, flagCy + dp(51), p);
+        drawDirectionPad(c);
 
         p.setTextAlign(Paint.Align.LEFT);
         p.setColor(0x99FFFFFF);
         p.setTextSize(dp(11));
         c.drawText("DISCOVERED  " + discoveredTotal, pad, getHeight() - dp(18), p);
+    }
+
+    private void drawDirectionPad(Canvas c) {
+        float cx = dp(91), cy = getHeight() - dp(112), size = dp(43), gap = dp(5);
+        drawDirectionButton(c, new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap), "↑");
+        drawDirectionButton(c, new RectF(cx - size - gap, cy - size / 2f, cx - gap, cy + size / 2f), "←");
+        drawDirectionButton(c, new RectF(cx + gap, cy - size / 2f, cx + size + gap, cy + size / 2f), "→");
+        drawDirectionButton(c, new RectF(cx - size / 2f, cy + gap, cx + size / 2f, cy + size + gap), "↓");
+    }
+
+    private void drawDirectionButton(Canvas c, RectF r, String arrow) {
+        p.setColor(0xEE263B34);
+        c.drawRoundRect(r, dp(11), dp(11), p);
+        p.setColor(0xFFF3EBDD);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        p.setTextSize(dp(25));
+        c.drawText(arrow, r.centerX(), r.centerY() + dp(9), p);
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
     }
 
     private String formatTime(long ms) {
@@ -624,55 +616,53 @@ public class MinesweeperView extends View {
                     invalidate();
                     return true;
                 }
-                float flagCx = getWidth() - dp(70), flagCy = getHeight() - dp(86);
-                if (Math.hypot(x - flagCx, y - flagCy) < dp(48)) {
-                    flagMode = !flagMode;
-                    if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                if (handleDirectionTap(x, y)) {
                     invalidate();
                     return true;
                 }
-                if (x < getWidth() * 0.43f && y > getHeight() * 0.60f) {
-                    joystickActive = true;
-                    joystickTouchX = dp(76);
-                    joystickTouchY = getHeight() - dp(91);
-                    updateJoystick(x, y);
-                    return true;
-                }
+                int tx = Math.round(playerX + (x - getWidth() / 2f) / tileSize);
+                int ty = Math.round(playerY + (y - getHeight() / 2f) / tileSize);
                 if (!started) {
-                    startFirstTile();
-                    invalidate();
-                    return true;
+                    started = true;
+                    startClock();
                 }
-                if (flagMode) {
-                    int tx = Math.round(playerX + (x - getWidth() / 2f) / tileSize);
-                    int ty = Math.round(playerY + (y - getHeight() / 2f) / tileSize);
-                    toggleFlagAt(tx, ty);
-                    invalidate();
-                    return true;
-                }
+                toggleFlagAt(tx, ty);
+                invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (joystickActive) {
-                    updateJoystick(x, y);
-                    invalidate();
-                }
-                return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                joystickActive = false;
-                joyX = joyY = 0f;
-                invalidate();
                 return true;
         }
         return true;
     }
 
-    private void updateJoystick(float x, float y) {
-        float dx = x - joystickTouchX, dy = y - joystickTouchY;
-        float radius = dp(43);
-        float length = (float) Math.hypot(dx, dy);
-        if (length > radius) { dx = dx / length * radius; dy = dy / length * radius; }
-        joyX = dx / radius;
-        joyY = dy / radius;
+    private boolean handleDirectionTap(float x, float y) {
+        float cx = dp(91), cy = getHeight() - dp(112), size = dp(43), gap = dp(5);
+        if (new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap).contains(x, y)) {
+            movePlayer(0, -1); return true;
+        }
+        if (new RectF(cx - size - gap, cy - size / 2f, cx - gap, cy + size / 2f).contains(x, y)) {
+            movePlayer(-1, 0); return true;
+        }
+        if (new RectF(cx + gap, cy - size / 2f, cx + size + gap, cy + size / 2f).contains(x, y)) {
+            movePlayer(1, 0); return true;
+        }
+        if (new RectF(cx - size / 2f, cy + gap, cx + size / 2f, cy + size + gap).contains(x, y)) {
+            movePlayer(0, 1); return true;
+        }
+        return false;
+    }
+
+    private void movePlayer(int dx, int dy) {
+        if (!started) {
+            started = true;
+            startClock();
+        }
+        playerX += dx;
+        playerY += dy;
+        checkPlayerTile();
+        if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+        saveProgress();
     }
 }
