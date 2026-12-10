@@ -58,6 +58,11 @@ public class MinesweeperView extends View {
         tileSize = 58f * density;
         prefs = context.getSharedPreferences("ss_minesweeper", Context.MODE_PRIVATE);
         loadProgress();
+        // Fresh worlds begin with an automatically opened safe clearing.
+        if (!started && revealed.isEmpty()) {
+            revealAt(0, 0);
+            saveProgress();
+        }
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
@@ -197,7 +202,10 @@ public class MinesweeperView extends View {
     }
 
     private boolean isMine(int x, int y) {
-        if (Math.abs(x) <= 1 && Math.abs(y) <= 1) return false;
+        int ring = Math.max(Math.abs(x), Math.abs(y));
+        if (ring <= 1) return false;
+        // A guaranteed mine ring keeps the edge of the starting clearing numbered.
+        if (ring == 3) return true;
         long seed = mix((((long) x) * 0x9E3779B97F4A7C15L) ^ (((long) y) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
         double value = (seed >>> 11) * 0x1.0p-53;
         return value < 0.16;
@@ -213,24 +221,30 @@ public class MinesweeperView extends View {
     }
 
     private void revealAt(int x, int y) {
-        long k = key(x, y);
-        if (flags.contains(k) || revealed.contains(k)) return;
-        if (isMine(x, y)) {
-            hitMines.add(k);
-            return;
-        }
-        if (revealed.add(k)) {
+        ArrayList<Long> pending = new ArrayList<>();
+        pending.add(key(x, y));
+        boolean changed = false;
+        for (int index = 0; index < pending.size(); index++) {
+            long current = pending.get(index);
+            int cx = keyX(current), cy = keyY(current);
+            if (flags.contains(current) || revealed.contains(current) || isMine(cx, cy)) continue;
+            if (!revealed.add(current)) continue;
             discoveredTotal++;
-            if (numberAt(x, y) == 0) {
-                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
-                    if (dx == 0 && dy == 0) continue;
-                    int nx = x + dx, ny = y + dy;
-                    long nk = key(nx, ny);
-                    if (!flags.contains(nk) && !isMine(nx, ny) && revealed.add(nk)) discoveredTotal++;
+            changed = true;
+            if (numberAt(cx, cy) == 0) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        if (dx == 0 && dy == 0) continue;
+                        long neighbor = key(cx + dx, cy + dy);
+                        if (!revealed.contains(neighbor) && !flags.contains(neighbor)
+                                && !isMine(cx + dx, cy + dy)) {
+                            pending.add(neighbor);
+                        }
+                    }
                 }
             }
-            checkAchievements();
         }
+        if (changed) checkAchievements();
     }
 
     private void checkPlayerTile() {
@@ -329,15 +343,15 @@ public class MinesweeperView extends View {
 
     private int numberColor(int n) {
         switch (n) {
-            case 1: return 0xFF7EC8FF;
-            case 2: return 0xFF8FE0A5;
-            case 3: return 0xFFFF8585;
-            case 4: return 0xFFC0A0FF;
-            case 5: return 0xFFFFB46F;
-            case 6: return 0xFF71E1D9;
-            case 7: return 0xFFF0E8C9;
-            case 8: return 0xFFD4D9E5;
-            default: return 0xFFFF6B6B;
+            case 1: return 0xFF245A9B;
+            case 2: return 0xFF287044;
+            case 3: return 0xFFB52D2D;
+            case 4: return 0xFF56368B;
+            case 5: return 0xFF9A4E16;
+            case 6: return 0xFF176D70;
+            case 7: return 0xFF49412E;
+            case 8: return 0xFF454B55;
+            default: return 0xFF8E2525;
         }
     }
 
@@ -548,6 +562,8 @@ public class MinesweeperView extends View {
 
     private void toggleFlagAt(int x, int y) {
         long k = key(x, y);
+        // Flags are only allowed on tiles that have not been discovered.
+        if (revealed.contains(k)) return;
         if (flags.contains(k)) {
             flags.remove(k);
             hitMines.remove(k);
