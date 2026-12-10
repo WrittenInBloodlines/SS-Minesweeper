@@ -547,8 +547,7 @@ public class MinesweeperView extends View {
                 (getWidth() + w) / 2f, (getHeight() + h) / 2f);
     }
 
-    private void toggleFlagAtPlayer() {
-        int x = Math.round(playerX), y = Math.round(playerY);
+    private void toggleFlagAt(int x, int y) {
         long k = key(x, y);
         if (flags.contains(k)) {
             flags.remove(k);
@@ -579,7 +578,7 @@ public class MinesweeperView extends View {
         } else if (screen == SHOP) {
             float top = card.top + dp(87);
             for (int i = 0; i < THEMES.length; i++) {
-                float rowY = top + dp(108 + i * 48);
+                float rowY = card.top + dp(108 + i * 48);
                 if (rowY > card.bottom - dp(62)) break;
                 if (y >= rowY - dp(21) && y <= rowY + dp(21)) {
                     if (unlockedThemes.contains(i)) {
@@ -638,8 +637,9 @@ public class MinesweeperView extends View {
                     return true;
                 }
                 if (flagMode) {
-                    int tx = Math.round(playerX), ty = Math.round(playerY);
-                    toggleFlagAtPlayer();
+                    int tx = Math.round(playerX + (x - getWidth() / 2f) / tileSize);
+                    int ty = Math.round(playerY + (y - getHeight() / 2f) / tileSize);
+                    toggleFlagAt(tx, ty);
                     invalidate();
                     return true;
                 }
