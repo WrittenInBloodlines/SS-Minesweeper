@@ -43,6 +43,7 @@ public class MinesweeperView extends View {
     private boolean paused = false;
     private float playerX = 0f, playerY = 0f;
     private long lastFrame = 0L;
+    private long lastDirectionMoveAt = 0L;
     private long elapsedBefore = 0L;
     private long activeSince = 0L;
     private long discoveredTotal = 0L;
@@ -344,7 +345,7 @@ public class MinesweeperView extends View {
                 if (flags.contains(k)) drawFlag(c, sx, sy, accent);
             }
         }
-        drawPlayer(c, getWidth() / 2f, getHeight() / 2f);
+        drawPlayer(c, getWidth() / 2f, getHeight() / 2f, centerX, centerY);
     }
 
     private int numberColor(int n) {
@@ -371,7 +372,22 @@ public class MinesweeperView extends View {
         c.drawRect(x, y - dp(13), x + dp(15), y - dp(3), p);
     }
 
-    private void drawPlayer(Canvas c, float x, float y) {
+    private void drawPlayer(Canvas c, float x, float y, int tileX, int tileY) {
+        long playerTile = key(tileX, tileY);
+        if (revealed.contains(playerTile)) {
+            int number = numberAt(tileX, tileY);
+            String label = String.valueOf(number);
+            float badgeWidth = dp(38);
+            RectF badge = new RectF(x - badgeWidth / 2f, y - dp(48), x + badgeWidth / 2f, y - dp(25));
+            p.setColor(0xF022302B);
+            c.drawRoundRect(badge, dp(9), dp(9), p);
+            p.setColor(number > 0 ? numberColor(number) : 0xFFE9E2D2);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTypeface(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD));
+            p.setTextSize(dp(16));
+            c.drawText(label, x, badge.centerY() + dp(5), p);
+            p.setTypeface(android.graphics.Typeface.DEFAULT);
+        }
         p.setColor(0x55000000);
         c.drawCircle(x, y + dp(4), dp(17), p);
         p.setColor(0xFFF3F0E7);
@@ -416,7 +432,7 @@ public class MinesweeperView extends View {
     }
 
     private void drawDirectionPad(Canvas c) {
-        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(6);
+        float cx = dp(100), cy = getHeight() - dp(145), size = dp(58), gap = dp(14);
         drawDirectionButton(c, new RectF(cx - size / 2f, cy - size - gap, cx + size / 2f, cy - gap), "↑");
         drawDirectionButton(c, new RectF(cx - size - gap, cy - size / 2f, cx - gap, cy + size / 2f), "←");
         drawDirectionButton(c, new RectF(cx + gap, cy - size / 2f, cx + size + gap, cy + size / 2f), "→");
@@ -677,6 +693,9 @@ public class MinesweeperView extends View {
     }
 
     private void movePlayer(int dx, int dy) {
+        long now = SystemClock.elapsedRealtime();
+        if (lastDirectionMoveAt > 0L && now - lastDirectionMoveAt < 1000L) return;
+        lastDirectionMoveAt = now;
         if (!started) {
             started = true;
             startClock();
