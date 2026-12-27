@@ -843,23 +843,25 @@ public class MinesweeperView extends View {
         } else if (screen == SHOP) {
             if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = PAUSE; invalidate(); return; }
             if (y >= card.top + dp(102) && y <= card.top + dp(137)) {
-                shopFormsTab = x >= card.centerX();
+                boolean nextTab = x >= card.centerX();
+                if (nextTab != shopFormsTab) menuScroll = 0;
+                shopFormsTab = nextTab;
                 invalidate(); return;
             }
             if (!shopFormsTab) {
                 for (int i = 0; i < THEMES.length; i++) {
-                    float rowY = card.top + dp(153 + i * 21);
-                    if (rowY > card.bottom - dp(24)) break;
-                    if (y >= rowY - dp(11) && y <= rowY + dp(11)) {
+                    float rowY = card.top + dp(166 + i * 38) - menuScroll;
+                    if (rowY < card.top + dp(128) || rowY > card.bottom + dp(28)) continue;
+                    if (y >= rowY - dp(15) && y <= rowY + dp(15)) {
                         if (unlockedThemes.contains(i)) { selectedTheme = i; saveProgress(); }
                         invalidate(); return;
                     }
                 }
             } else {
                 for (int i = 0; i < FLAG_FORMS.length; i++) {
-                    float rowY = card.top + dp(151 + i * 24);
-                    if (rowY > card.bottom - dp(30)) break;
-                    if (y >= rowY - dp(12) && y <= rowY + dp(12)) {
+                    float rowY = card.top + dp(166 + i * 38) - menuScroll;
+                    if (rowY < card.top + dp(128) || rowY > card.bottom + dp(28)) continue;
+                    if (y >= rowY - dp(15) && y <= rowY + dp(15)) {
                         if (x >= card.right - dp(39)) {
                             previewForm = i; screen = FORM_PREVIEW;
                         } else if (x < card.right - dp(43) && discoveredTotal >= FORM_MILESTONES[i]) {
@@ -877,7 +879,6 @@ public class MinesweeperView extends View {
                 invalidate();
                 return;
             }
-            if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
         } else if (screen == STATS || screen == ACHIEVEMENTS) {
             if (x < card.left + dp(58) && y < card.top + dp(58)) {
                 screen = PAUSE;
