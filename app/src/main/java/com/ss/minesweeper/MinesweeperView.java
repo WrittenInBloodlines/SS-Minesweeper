@@ -557,15 +557,15 @@ public class MinesweeperView extends View {
             drawShopTabs(c, card);
             if (!shopFormsTab) {
                 for (int i = 0; i < THEMES.length; i++) {
-                    float y = card.top + dp(158 + i * 35);
+                    float y = card.top + dp(153 + i * 21);
                     if (y > card.bottom - dp(24)) break;
                     boolean unlocked = unlockedThemes.contains(i);
                     RectF row = new RectF(card.left + dp(16), y - dp(9), card.right - dp(16), y + dp(9));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
-                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
-                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(12));
-                    c.drawText(THEMES[i], row.left + dp(30), y + dp(4), p);
-                    p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(9));
+                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(12), y, dp(5), p);
+                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(10));
+                    c.drawText(THEMES[i], row.left + dp(24), y + dp(4), p);
+                    p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(8));
                     p.setColor(unlocked && selectedTheme == i ? 0xFFE8C77A : 0xFFB9C9BE);
                     c.drawText(unlocked ? (selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP") : milestoneForTheme(i) + " tiles", row.right - dp(9), y + dp(4), p);
                 }
@@ -836,9 +836,9 @@ public class MinesweeperView extends View {
             }
             if (!shopFormsTab) {
                 for (int i = 0; i < THEMES.length; i++) {
-                    float rowY = card.top + dp(158 + i * 35);
+                    float rowY = card.top + dp(153 + i * 21);
                     if (rowY > card.bottom - dp(24)) break;
-                    if (y >= rowY - dp(16) && y <= rowY + dp(16)) {
+                    if (y >= rowY - dp(11) && y <= rowY + dp(11)) {
                         if (unlockedThemes.contains(i)) { selectedTheme = i; saveProgress(); }
                         invalidate(); return;
                     }
