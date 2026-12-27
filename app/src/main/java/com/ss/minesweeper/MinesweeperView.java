@@ -15,7 +15,7 @@ import java.util.Set;
 
 public class MinesweeperView extends View {
     private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5, FORM_PREVIEW = 6;
-    private static final String[] FLAG_FORMS = {"Classic", "Square", "Circle", "Long Staff", "Diamond", "Triangle", "Pennant", "Wave", "Double Flag", "Banner", "Star", "Arrow", "Split", "Leaf", "Lightning", "Crown"};
+    private static final String[] FLAG_FORMS = {"Classic", "Square", "Circle", "Long Staff", "Diamond", "Triangle", "Pennant", "Wave", "Heart", "Banner", "Star", "Arrow", "Split", "Leaf", "Lightning", "Crown"};
     private static final int[] FORM_MILESTONES = {0, 100, 250, 400, 600, 850, 1100, 1400, 1750, 2200, 2700, 3300, 4000, 4800, 5700, 6800};
     private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
     private static final int[] THEME_MILESTONES = {0, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000};
@@ -556,9 +556,8 @@ public class MinesweeperView extends View {
                     boolean unlocked = discoveredTotal >= FORM_MILESTONES[i];
                     RectF row = new RectF(card.left + dp(16), y - dp(11), card.right - dp(16), y + dp(11));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
-                    drawFormPreview(c, row.left + dp(19), y, i, unlocked ? THEME_COLORS[selectedTheme][2] : 0xFF69766E);
                     p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
-                    c.drawText(FLAG_FORMS[i], row.left + dp(39), y + dp(4), p);
+                    c.drawText(FLAG_FORMS[i], row.left + dp(13), y + dp(4), p);
                     p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(8));
                     if (unlocked) {
                         p.setColor(selectedForm == i ? 0xFFE8C77A : 0xFFB9C9BE);
@@ -669,14 +668,20 @@ public class MinesweeperView extends View {
             case 5: shape.moveTo(x,top); shape.lineTo(right,bottom); shape.lineTo(x,bottom); shape.close(); c.drawPath(shape,p); break;
             case 6: shape.moveTo(x,top); shape.lineTo(right,top+dp(5)); shape.lineTo(x+dp(20),bottom); shape.close(); c.drawPath(shape,p); break;
             case 7: shape.moveTo(x,top); shape.cubicTo(x+dp(9),top+dp(12),x+dp(18),top-dp(2),right,top+dp(9)); shape.lineTo(right,bottom+dp(5)); shape.cubicTo(x+dp(18),bottom-dp(4),x+dp(9),bottom+dp(10),x,bottom); shape.close(); c.drawPath(shape,p); break;
-            case 8: c.drawRect(left,top,x+dp(11),bottom,p); c.drawRect(x+dp(14),top+dp(5),right+dp(9),bottom+dp(5),p); break;
+            case 8:
+                shape.moveTo(x, top + dp(9));
+                shape.cubicTo(x + dp(2), top - dp(2), x + dp(14), top - dp(3), x + dp(14), top + dp(6));
+                shape.cubicTo(x + dp(14), top - dp(3), x + dp(26), top - dp(2), x + dp(27), top + dp(9));
+                shape.cubicTo(x + dp(27), top + dp(17), x + dp(14), bottom + dp(3), x + dp(14), bottom + dp(3));
+                shape.cubicTo(x + dp(14), bottom + dp(3), x, top + dp(17), x, top + dp(9));
+                shape.close(); c.drawPath(shape, p); break;
             case 9: c.drawRect(left,top,right+dp(5),bottom,p); break;
             case 10:
                 for(int j=0;j<10;j++){double a=-Math.PI/2+j*Math.PI/5;float rr=dp(j%2==0?14:6);float px=x+dp(13)+(float)Math.cos(a)*rr;float py=top+dp(9)+(float)Math.sin(a)*rr;if(j==0)shape.moveTo(px,py);else shape.lineTo(px,py);}shape.close();c.drawPath(shape,p);break;
             case 11: shape.moveTo(x,top);shape.lineTo(right+dp(9),top+dp(9));shape.lineTo(x,bottom);shape.lineTo(x+dp(7),top+dp(9));shape.close();c.drawPath(shape,p);break;
             case 12: c.drawRect(left,top,x+dp(13),bottom,p);p.setColor(0xFFECE5D6);c.drawRect(x+dp(13),top,right,bottom,p);break;
             case 13: shape.moveTo(x,top);shape.cubicTo(x+dp(32),top+dp(3),x+dp(22),bottom+dp(18),x+dp(5),bottom);shape.cubicTo(x+dp(9),top+dp(12),x-dp(4),top+dp(8),x,top);shape.close();c.drawPath(shape,p);break;
-            case 14: shape.moveTo(x+dp(14),top);shape.lineTo(x+dp(4),top+dp(10));shape.lineTo(x+dp(13),top+dp(10));shape.lineTo(x+dp(7),bottom);shape.lineTo(x+dp(25),top+dp(7));shape.lineTo(x+dp(17),top+dp(7));shape.close();c.drawPath(shape,p);break;
+            case 14: shape.moveTo(x,top+dp(9));shape.lineTo(x+dp(13),top);shape.lineTo(x+dp(9),top+dp(7));shape.lineTo(x+dp(27),top+dp(7));shape.lineTo(x+dp(13),bottom);shape.lineTo(x+dp(17),top+dp(11));shape.close();c.drawPath(shape,p);break;
             case 15: shape.moveTo(x,top);shape.lineTo(x+dp(8),top+dp(6));shape.lineTo(x+dp(16),top);shape.lineTo(x+dp(23),top+dp(7));shape.lineTo(right,bottom);shape.lineTo(x+dp(8),bottom-dp(2));shape.close();c.drawPath(shape,p);break;
             default: shape.moveTo(x,top);shape.lineTo(right,top+dp(5));shape.lineTo(x,bottom);shape.close();c.drawPath(shape,p);break;
         }
