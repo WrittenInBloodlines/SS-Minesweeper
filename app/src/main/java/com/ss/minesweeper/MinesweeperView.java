@@ -55,6 +55,10 @@ public class MinesweeperView extends View {
     private int previewForm = 0;
     private boolean shopFormsTab = false;
     private int menuScroll = 0;
+    private float menuTouchStartY = 0f;
+    private float menuLastY = 0f;
+    private float menuTouchStartX = 0f;
+    private boolean menuDragging = false;
     private boolean started = false;
     private boolean haptics = true;
     private boolean paused = false;
@@ -558,26 +562,28 @@ public class MinesweeperView extends View {
         } else if (screen == SHOP) {
             drawCloseButton(c, card);
             drawShopTabs(c, card);
+            c.save();
+            c.clipRect(card.left + dp(8), card.top + dp(145), card.right - dp(8), card.bottom - dp(16));
             if (!shopFormsTab) {
                 for (int i = 0; i < THEMES.length; i++) {
-                    float y = card.top + dp(153 + i * 21);
-                    if (y > card.bottom - dp(24)) break;
+                    float y = card.top + dp(166 + i * 38) - menuScroll;
+                    if (y < card.top + dp(128) || y > card.bottom + dp(28)) continue;
                     boolean unlocked = unlockedThemes.contains(i);
-                    RectF row = new RectF(card.left + dp(16), y - dp(9), card.right - dp(16), y + dp(9));
+                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
-                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(12), y, dp(5), p);
-                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(10));
-                    c.drawText(THEMES[i], row.left + dp(24), y + dp(4), p);
+                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
+                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
+                    c.drawText(THEMES[i], row.left + dp(29), y + dp(4), p);
                     p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(8));
                     p.setColor(unlocked && selectedTheme == i ? 0xFFE8C77A : 0xFFB9C9BE);
-                    c.drawText(unlocked ? (selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP") : milestoneForTheme(i) + " tiles", row.right - dp(9), y + dp(4), p);
+                    c.drawText(unlocked ? (selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP") : milestoneForTheme(i) + " tiles", row.right - dp(10), y + dp(4), p);
                 }
             } else {
                 for (int i = 0; i < FLAG_FORMS.length; i++) {
-                    float y = card.top + dp(151 + i * 24);
-                    if (y > card.bottom - dp(30)) break;
+                    float y = card.top + dp(166 + i * 38) - menuScroll;
+                    if (y < card.top + dp(128) || y > card.bottom + dp(28)) continue;
                     boolean unlocked = discoveredTotal >= FORM_MILESTONES[i];
-                    RectF row = new RectF(card.left + dp(16), y - dp(11), card.right - dp(16), y + dp(11));
+                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
                     p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
                     c.drawText(FLAG_FORMS[i], row.left + dp(13), y + dp(4), p);
@@ -591,42 +597,45 @@ public class MinesweeperView extends View {
                     drawEye(c, row.right - dp(17), y);
                 }
             }
+            c.restore();
         } else if (screen == SETTINGS) {
+            drawCloseButton(c, card);
             drawSettingsRow(c, card, card.top + dp(132), "Haptic feedback", haptics ? "ON" : "OFF", "Tap to toggle");
             drawSettingsRow(c, card, card.top + dp(202), "World size", "INFINITE", "Keep exploring forever");
             drawSettingsRow(c, card, card.top + dp(272), "Lives", "UNLIMITED", "No game over");
-            drawBottomButton(c, card, "Back");
         } else if (screen == STATS) {
+            drawCloseButton(c, card);
             drawStatCard(c, card, card.top + dp(122), "Tiles discovered", String.valueOf(discoveredTotal), "YOUR MAP");
             drawStatCard(c, card, card.top + dp(190), "Flags placed", String.valueOf(flagsPlacedTotal), "MARKERS");
             drawStatCard(c, card, card.top + dp(258), "Achievements", achievements.size() + " / " + MILESTONES.length, "MILESTONES");
             drawStatCard(c, card, card.top + dp(326), "Time explored", formatTime(getElapsed()), "PLAY TIME");
-            drawBottomButton(c, card, "Back");
         } else if (screen == ACHIEVEMENTS) {
+            drawCloseButton(c, card);
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(0xFFE8C77A);
             p.setTextSize(dp(13));
             c.drawText(achievements.size() + " milestones unlocked", card.centerX(), card.top + dp(119), p);
-            int nextIndex = 0;
-            while (nextIndex < MILESTONES.length && achievements.contains(MILESTONES[nextIndex])) nextIndex++;
-            int first = Math.max(0, Math.min(MILESTONES.length - 7, nextIndex - 3));
-            for (int i = first; i < MILESTONES.length; i++) {
-                float y = card.top + dp(151 + (i - first) * 39);
-                if (y > card.bottom - dp(58)) break;
+            c.save();
+            c.clipRect(card.left + dp(8), card.top + dp(145), card.right - dp(8), card.bottom - dp(16));
+            for (int i = 0; i < MILESTONES.length; i++) {
+                float y = card.top + dp(166 + i * 38) - menuScroll;
+                if (y < card.top + dp(128) || y > card.bottom + dp(28)) continue;
                 boolean done = achievements.contains(MILESTONES[i]);
-                RectF row = new RectF(card.left + dp(20), y - dp(15), card.right - dp(20), y + dp(15));
+                RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
                 p.setColor(done ? 0xFF304B3C : 0xFF222F2A);
-                c.drawRoundRect(row, dp(8), dp(8), p);
+                c.drawRoundRect(row, dp(9), dp(9), p);
                 p.setTextAlign(Paint.Align.LEFT);
                 p.setColor(done ? 0xFFE8C77A : 0xFF829188);
                 p.setTextSize(dp(12));
                 c.drawText(done ? "✦" : "○", row.left + dp(12), y + dp(4), p);
                 p.setColor(done ? 0xFFF4F0E5 : 0xFF9AA99F);
+                p.setTextSize(dp(11));
                 c.drawText(MILESTONES[i] + " tiles discovered", row.left + dp(34), y + dp(4), p);
                 p.setTextAlign(Paint.Align.RIGHT);
+                p.setTextSize(dp(8));
                 c.drawText(done ? "UNLOCKED" : "LOCKED", row.right - dp(10), y + dp(4), p);
             }
-            drawBottomButton(c, card, "Back");
+            c.restore();
         }
         p.setTypeface(android.graphics.Typeface.DEFAULT);
         p.setTextAlign(Paint.Align.CENTER);
@@ -824,9 +833,9 @@ public class MinesweeperView extends View {
                 if (x >= card.left + dp(20) && x <= card.right - dp(20) && y >= top && y <= top + dp(56)) {
                     if (i == 0) resumeGame();
                     else if (i == 1) { screen = SHOP; menuScroll = 0; }
-                    else if (i == 2) screen = SETTINGS;
-                    else if (i == 3) screen = STATS;
-                    else screen = ACHIEVEMENTS;
+                    else if (i == 2) { screen = SETTINGS; menuScroll = 0; }
+                    else if (i == 3) { screen = STATS; menuScroll = 0; }
+                    else { screen = ACHIEVEMENTS; menuScroll = 0; }
                     invalidate();
                     return;
                 }
@@ -861,6 +870,7 @@ public class MinesweeperView extends View {
                 }
             }
         } else if (screen == SETTINGS) {
+            if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = PAUSE; invalidate(); return; }
             if (y > card.top + dp(105) && y < card.top + dp(160)) {
                 haptics = !haptics;
                 saveProgress();
@@ -869,7 +879,7 @@ public class MinesweeperView extends View {
             }
             if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
         } else if (screen == STATS || screen == ACHIEVEMENTS) {
-            if (y >= card.bottom - dp(62)) {
+            if (x < card.left + dp(58) && y < card.top + dp(58)) {
                 screen = PAUSE;
                 invalidate();
             }
@@ -880,12 +890,41 @@ public class MinesweeperView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         float x = event.getX(), y = event.getY();
         if (screen != GAME) {
+            RectF card = menuCard();
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                if (screen == FORM_PREVIEW) {
-                    RectF card = menuCard();
-                    if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = SHOP; invalidate(); }
-                } else handleMenuTap(x, y);
+                menuTouchStartY = y;
+                menuLastY = y;
+                menuTouchStartX = x;
+                menuDragging = false;
+                return true;
             }
+            if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                float totalDy = y - menuTouchStartY;
+                if (screen == SHOP || screen == ACHIEVEMENTS) {
+                    if (Math.abs(totalDy) > dp(7)) menuDragging = true;
+                    if (menuDragging) {
+                        menuScroll += Math.round(menuLastY - y);
+                        int count = screen == ACHIEVEMENTS ? MILESTONES.length : (shopFormsTab ? FLAG_FORMS.length : THEMES.length);
+                        int contentHeight = count * 38 + 20;
+                        int viewportHeight = Math.max(0, Math.round(card.height() - dp(165)));
+                        int maxScroll = Math.max(0, Math.round(dp(contentHeight) - viewportHeight));
+                        menuScroll = Math.max(0, Math.min(maxScroll, menuScroll));
+                        invalidate();
+                    }
+                }
+                menuLastY = y;
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                if (!menuDragging) {
+                    if (screen == FORM_PREVIEW) {
+                        if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = SHOP; invalidate(); }
+                    } else handleMenuTap(x, y);
+                }
+                menuDragging = false;
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_CANCEL) { menuDragging = false; return true; }
             return true;
         }
         switch (event.getAction()) {
