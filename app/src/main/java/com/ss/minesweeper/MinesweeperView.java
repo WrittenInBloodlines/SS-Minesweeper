@@ -1,13 +1,16 @@
 package com.ss.minesweeper;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
@@ -61,6 +64,14 @@ public class MinesweeperView extends View {
     private boolean menuDragging = false;
     private boolean started = false;
     private boolean haptics = true;
+    // Lives: 0 = infinite, 1 = custom amount, 2 = hardcore.
+    private int livesMode = 0;
+    private int configuredLives = 3;
+    private int currentLives = 3;
+    // World: 0 = infinite, 1 = classic, 2 = brutal.
+    private int worldMode = 0;
+    private long roundSeed = 1L;
+    private final HashSet<Long> boardMines = new HashSet<>();
     private boolean paused = false;
     private float playerX = 0f, playerY = 0f;
     private int worldOriginX = 0, worldOriginY = 0;
@@ -83,13 +94,7 @@ public class MinesweeperView extends View {
         loadProgress();
         // Fresh worlds begin with an automatically opened safe clearing.
         if (!started && revealed.isEmpty()) {
-            java.util.Random random = new java.util.Random();
-            worldOriginX = random.nextInt(200001) - 100000;
-            worldOriginY = random.nextInt(200001) - 100000;
-            playerX = worldOriginX;
-            playerY = worldOriginY;
-            revealAt(worldOriginX, worldOriginY);
-            saveProgress();
+            startNewRound(false);
         }
         checkAchievements();
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
@@ -113,6 +118,12 @@ public class MinesweeperView extends View {
         selectedTheme = prefs.getInt("theme", 0);
         selectedForm = prefs.getInt("flag_form", 0);
         haptics = prefs.getBoolean("haptics", true);
+        livesMode = Math.max(0, Math.min(2, prefs.getInt("lives_mode", 0)));
+        configuredLives = Math.max(1, Math.min(999, prefs.getInt("configured_lives", 3)));
+        currentLives = Math.max(1, Math.min(999, prefs.getInt("current_lives", configuredLives)));
+        worldMode = Math.max(0, Math.min(2, prefs.getInt("world_mode", 0)));
+        roundSeed = prefs.getLong("round_seed", System.currentTimeMillis());
+        if (worldMode != 0) generateFiniteBoard();
         revealed.addAll(readLongSet(prefs.getStringSet("revealed", null)));
         flags.addAll(readLongSet(prefs.getStringSet("flags", null)));
         hitMines.addAll(readLongSet(prefs.getStringSet("hit", null)));
@@ -155,6 +166,11 @@ public class MinesweeperView extends View {
         e.putInt("theme", selectedTheme);
         e.putInt("flag_form", selectedForm);
         e.putBoolean("haptics", haptics);
+        e.putInt("lives_mode", livesMode);
+        e.putInt("configured_lives", configuredLives);
+        e.putInt("current_lives", currentLives);
+        e.putInt("world_mode", worldMode);
+        e.putLong("round_seed", roundSeed);
         e.putStringSet("revealed", stringSetFromLongs(revealed));
         e.putStringSet("flags", stringSetFromLongs(flags));
         e.putStringSet("hit", stringSetFromLongs(hitMines));
@@ -240,16 +256,94 @@ public class MinesweeperView extends View {
         return z ^ (z >>> 31);
     }
 
+    private boolean isInsideBoard(int x, int y) {
+        return worldMode == 0 || (x >= 0 && x < 30 && y >= 0 && y < 16);
+    }
+
     private boolean isMine(int x, int y) {
+        if (worldMode != 0) return boardMines.contains(key(x, y));
         int relativeX = x - worldOriginX;
         int relativeY = y - worldOriginY;
         int ring = Math.max(Math.abs(relativeX), Math.abs(relativeY));
         if (ring <= 1) return false;
-        // A guaranteed mine ring keeps the edge of the starting clearing numbered.
         if (ring == 3) return ((relativeX + relativeY) & 1) == 0;
         long seed = mix((((long) relativeX) * 0x9E3779B97F4A7C15L) ^ (((long) relativeY) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
         double value = (seed >>> 11) * 0x1.0p-53;
         return value < 0.12;
+    }
+
+    private void generateFiniteBoard() {
+        boardMines.clear();
+        if (worldMode == 0) return;
+        java.util.Random random = new java.util.Random(roundSeed);
+        ArrayList<Long> eligible = new ArrayList<>();
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 30; x++) {
+            if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) eligible.add(key(x, y));
+        }
+        if (worldMode == 1) {
+            java.util.Collections.shuffle(eligible, random);
+            for (int i = 0; i < 99 && i < eligible.size(); i++) boardMines.add(eligible.get(i));
+        } else {
+            // Brutal clusters mines together, creating more 3–8 neighbouring-mine counts.
+            while (boardMines.size() < 99) {
+                int x, y;
+                if (!boardMines.isEmpty() && random.nextFloat() < 0.78f) {
+                    Long anchor = new ArrayList<Long>(boardMines).get(random.nextInt(boardMines.size()));
+                    x = keyX(anchor) + random.nextInt(5) - 2;
+                    y = keyY(anchor) + random.nextInt(5) - 2;
+                } else {
+                    x = random.nextInt(30);
+                    y = random.nextInt(16);
+                }
+                if (x < 0 || x >= 30 || y < 0 || y >= 16) continue;
+                if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) <= 1) continue;
+                boardMines.add(key(x, y));
+            }
+        }
+    }
+
+    private void startNewRound(boolean keepClock) {
+        revealed.clear();
+        flags.clear();
+        hitMines.clear();
+        java.util.Random random = new java.util.Random();
+        roundSeed = random.nextLong();
+        if (worldMode == 0) {
+            worldOriginX = random.nextInt(200001) - 100000;
+            worldOriginY = random.nextInt(200001) - 100000;
+            playerX = worldOriginX;
+            playerY = worldOriginY;
+        } else {
+            worldOriginX = random.nextInt(30);
+            worldOriginY = random.nextInt(16);
+            playerX = worldOriginX;
+            playerY = worldOriginY;
+            generateFiniteBoard();
+        }
+        currentLives = livesMode == 2 ? 1 : configuredLives;
+        started = true;
+        if (!keepClock) {
+            elapsedBefore = 0L;
+            activeSince = 0L;
+        }
+        revealSpawnTile(worldOriginX, worldOriginY);
+        if (!paused && screen == GAME) startClock();
+        saveProgress();
+        invalidate();
+    }
+
+    private void revealSpawnTile(int x, int y) {
+        long k = key(x, y);
+        if (!isMine(x, y) && revealed.add(k)) {
+            discoveredTotal++;
+            checkAchievements();
+        }
+    }
+
+    private void checkRoundComplete() {
+        if (worldMode != 0 && revealed.size() >= (30 * 16 - 99)) {
+            startNewRound(true);
+        }
     }
 
     private int numberAt(int x, int y) {
@@ -268,7 +362,7 @@ public class MinesweeperView extends View {
         for (int index = 0; index < pending.size(); index++) {
             long current = pending.get(index);
             int cx = keyX(current), cy = keyY(current);
-            if (flags.contains(current) || revealed.contains(current) || isMine(cx, cy)) continue;
+            if (!isInsideBoard(cx, cy) || flags.contains(current) || revealed.contains(current) || isMine(cx, cy)) continue;
             if (!revealed.add(current)) continue;
             discoveredTotal++;
             changed = true;
@@ -285,7 +379,7 @@ public class MinesweeperView extends View {
                 }
             }
         }
-        if (changed) checkAchievements();
+        if (changed) { checkAchievements(); checkRoundComplete(); }
     }
 
     private void checkPlayerTile() {
@@ -293,7 +387,13 @@ public class MinesweeperView extends View {
         long k = key(x, y);
         if (flags.contains(k)) return;
         if (isMine(x, y)) {
-            hitMines.add(k);
+            if (hitMines.add(k) && livesMode != 0) {
+                currentLives = Math.max(0, currentLives - 1);
+                if (currentLives == 0) {
+                    startNewRound(true);
+                    return;
+                }
+            }
             saveProgress();
             return;
         }
@@ -357,6 +457,7 @@ public class MinesweeperView extends View {
         int centerX = Math.round(playerX), centerY = Math.round(playerY);
         for (int y = centerY - halfY; y <= centerY + halfY; y++) {
             for (int x = centerX - halfX; x <= centerX + halfX; x++) {
+                if (!isInsideBoard(x, y)) continue;
                 float sx = getWidth() / 2f + (x - playerX) * tileSize;
                 float sy = getHeight() / 2f + (y - playerY) * tileSize;
                 RectF r = new RectF(sx - tileSize / 2f + dp(1), sy - tileSize / 2f + dp(1),
@@ -471,6 +572,24 @@ public class MinesweeperView extends View {
         p.setColor(0x99FFFFFF);
         p.setTextSize(dp(11));
         c.drawText("DISCOVERED  " + discoveredTotal, pad, getHeight() - dp(18), p);
+        if (livesMode != 0) drawLivesHud(c);
+    }
+
+    private void drawLivesHud(Canvas c) {
+        float x = getWidth() - dp(52), y = getHeight() - dp(40);
+        android.graphics.Path heart = new android.graphics.Path();
+        heart.moveTo(x, y + dp(12));
+        heart.cubicTo(x - dp(31), y - dp(7), x - dp(19), y - dp(27), x, y - dp(13));
+        heart.cubicTo(x + dp(19), y - dp(27), x + dp(31), y - dp(7), x, y + dp(12));
+        heart.close();
+        p.setColor(0x99F0444F);
+        c.drawPath(heart, p);
+        p.setColor(0xCCFFFFFF);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        p.setTextSize(dp(17));
+        c.drawText(String.valueOf(currentLives), x + dp(21), y + dp(5), p);
+        p.setTypeface(android.graphics.Typeface.DEFAULT);
     }
 
     private void drawDirectionPad(Canvas c) {
@@ -600,8 +719,9 @@ public class MinesweeperView extends View {
         } else if (screen == SETTINGS) {
             drawCloseButton(c, card);
             drawSettingsRow(c, card, card.top + dp(132), "Haptic feedback", haptics ? "ON" : "OFF", "Tap to toggle");
-            drawSettingsRow(c, card, card.top + dp(202), "World size", "INFINITE", "Keep exploring forever");
-            drawSettingsRow(c, card, card.top + dp(272), "Lives", "UNLIMITED", "No game over");
+            drawSettingsRow(c, card, card.top + dp(202), "World size", worldMode == 0 ? "INFINITE" : worldMode == 1 ? "CLASSIC" : "BRUTAL", "Tap to choose your world");
+            String livesLabel = livesMode == 0 ? "INFINITE" : livesMode == 2 ? "HARDCORE" : configuredLives + " LIVES";
+            drawSettingsRow(c, card, card.top + dp(272), "Lives", livesLabel, "Tap to choose your challenge");
         } else if (screen == STATS) {
             drawCloseButton(c, card);
             drawStatCard(c, card, card.top + dp(122), "Tiles discovered", String.valueOf(discoveredTotal), "YOUR MAP");
@@ -813,15 +933,61 @@ public class MinesweeperView extends View {
         // Flags are only allowed on tiles that have not been discovered.
         if (revealed.contains(k)) return;
         if (flags.contains(k)) {
+            if (livesMode == 2) return;
             flags.remove(k);
-            hitMines.remove(k);
         } else {
             flags.add(k);
             flagsPlacedTotal++;
-            hitMines.remove(k);
         }
         if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
         saveProgress();
+    }
+
+    private void showWorldSizeDialog() {
+        final String[] choices = {"INFINITE", "CLASSIC", "BRUTAL"};
+        new AlertDialog.Builder(getContext()).setTitle("World size").setItems(choices, (dialog, which) -> {
+            if (worldMode != which) {
+                worldMode = which;
+                startNewRound(true);
+            }
+            saveProgress();
+        }).show();
+    }
+
+    private void showLivesDialog() {
+        final String[] choices = {"INFINITE", "WITH LIVES", "HARDCORE"};
+        new AlertDialog.Builder(getContext()).setTitle("Lives").setItems(choices, (dialog, which) -> {
+            if (which == 0) {
+                livesMode = 0;
+            } else if (which == 2) {
+                livesMode = 2;
+                currentLives = 1;
+            } else {
+                EditText amount = new EditText(getContext());
+                amount.setInputType(InputType.TYPE_CLASS_NUMBER);
+                amount.setSingleLine(true);
+                amount.setText(String.valueOf(configuredLives));
+                new AlertDialog.Builder(getContext()).setTitle("How many lives?").setView(amount)
+                    .setNegativeButton("CANCEL", null)
+                    .setPositiveButton("SAVE", (d, w) -> {
+                        String value = amount.getText().toString().trim();
+                        try {
+                            int parsed = Integer.parseInt(value);
+                            if (parsed > 0) {
+                                configuredLives = Math.min(999, parsed);
+                                currentLives = configuredLives;
+                                livesMode = 1;
+                                saveProgress();
+                                invalidate();
+                            }
+                        } catch (NumberFormatException ignored) { }
+                    }).show();
+                return;
+            }
+            if (livesMode == 1) currentLives = configuredLives;
+            saveProgress();
+            invalidate();
+        }).show();
     }
 
     private void handleMenuTap(float x, float y) {
@@ -876,6 +1042,14 @@ public class MinesweeperView extends View {
                 haptics = !haptics;
                 saveProgress();
                 invalidate();
+                return;
+            }
+            if (y > card.top + dp(175) && y < card.top + dp(230)) {
+                showWorldSizeDialog();
+                return;
+            }
+            if (y > card.top + dp(245) && y < card.top + dp(300)) {
+                showLivesDialog();
                 return;
             }
         } else if (screen == STATS || screen == ACHIEVEMENTS) {
@@ -980,8 +1154,11 @@ public class MinesweeperView extends View {
             started = true;
             startClock();
         }
-        playerX += dx;
-        playerY += dy;
+        int nextX = Math.round(playerX) + dx;
+        int nextY = Math.round(playerY) + dy;
+        if (!isInsideBoard(nextX, nextY)) return;
+        playerX = nextX;
+        playerY = nextY;
         checkPlayerTile();
         if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
         saveProgress();
