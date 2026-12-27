@@ -551,10 +551,10 @@ public class MinesweeperView extends View {
                 }
             } else {
                 for (int i = 0; i < FLAG_FORMS.length; i++) {
-                    float y = card.top + dp(158 + i * 35);
-                    if (y > card.bottom - dp(24)) break;
+                    float y = card.top + dp(151 + i * 24);
+                    if (y > card.bottom - dp(30)) break;
                     boolean unlocked = discoveredTotal >= FORM_MILESTONES[i];
-                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
+                    RectF row = new RectF(card.left + dp(16), y - dp(11), card.right - dp(16), y + dp(11));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
                     drawFormPreview(c, row.left + dp(19), y, i, unlocked ? THEME_COLORS[selectedTheme][2] : 0xFF69766E);
                     p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
@@ -820,10 +820,10 @@ public class MinesweeperView extends View {
                 }
             } else {
                 for (int i = 0; i < FLAG_FORMS.length; i++) {
-                    float rowY = card.top + dp(158 + i * 35);
-                    if (rowY > card.bottom - dp(24)) break;
-                    if (y >= rowY - dp(16) && y <= rowY + dp(16)) {
-                        if (x >= card.right - dp(39) && discoveredTotal >= FORM_MILESTONES[i]) {
+                    float rowY = card.top + dp(151 + i * 24);
+                    if (rowY > card.bottom - dp(30)) break;
+                    if (y >= rowY - dp(12) && y <= rowY + dp(12)) {
+                        if (x >= card.right - dp(39)) {
                             previewForm = i; screen = FORM_PREVIEW;
                         } else if (x < card.right - dp(43) && discoveredTotal >= FORM_MILESTONES[i]) {
                             selectedForm = i; saveProgress();
