@@ -20,7 +20,7 @@ public class MinesweeperView extends View {
     private static final int[] FORM_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
     // TEMPORARY TEST MODE: every theme is available without tile requirements.
-    private static final int[] THEME_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final int[] THEME_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     private static final String[] THEMES = {"Classic", "Red", "Orange", "Yellow", "Light Green", "Dark Green", "Light Blue", "Dark Blue", "Purple", "Pink", "White", "Gray", "Black", "Brown", "Christmas", "Halloween", "Rainbow"};
     private static final int[][] THEME_COLORS = {
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B},
