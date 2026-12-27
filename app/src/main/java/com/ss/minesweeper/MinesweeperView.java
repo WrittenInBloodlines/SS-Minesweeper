@@ -35,10 +35,10 @@ public class MinesweeperView extends View {
             {0xFFB96D91, 0xFF914D70, 0xFFFFB6D2},
             {0xFFE5E5DF, 0xFFC9CAC5, 0xFFFFFFFF},
             {0xFF777D7B, 0xFF555B59, 0xFFB8BFBC},
-            {0xFF343638, 0xFF202224, 0xFFB8B8B8},
+            {0xFF343638, 0xFF202224, 0xFF000000},
             {0xFF79563C, 0xFF593D2B, 0xFFC99A6B},
             {0xFF315B45, 0xFF203F32, 0xFFE45B55},
-            {0xFFFF8A24, 0xFF171717, 0xFFFF8A24},
+            {0xFFB97843, 0xFFA96A3B, 0xFFE5A064},
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B}
     };
 
@@ -364,6 +364,9 @@ public class MinesweeperView extends View {
                     p.setColor(0xFFB63D3D);
                 } else if (known) {
                     p.setColor((x + y) % 2 == 0 ? 0xFFE2D2B2 : 0xFFD4C19D);
+                } else if (theme == 15) {
+                    // Halloween uses a calm orange-only tile surface.
+                    p.setColor((x + y) % 2 == 0 ? light : dark);
                 } else if (theme == 16) {
                     p.setColor(rainbowColor(x, y, 0x51A7L));
                 } else {
@@ -390,7 +393,7 @@ public class MinesweeperView extends View {
     }
 
     private int rainbowColor(int x, int y, long salt) {
-        int[] colors = {0xFFE53935, 0xFFFF8F00, 0xFFFDD835, 0xFF43A047, 0xFF00ACC1, 0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60, 0xFFFFFFFF, 0xFF212121};
+        int[] colors = {0xFFD98278, 0xFFE0A66F, 0xFFE0CB78, 0xFF91B58A, 0xFF80B7B0, 0xFF829FC4, 0xFFA18DBB, 0xFFC18FA9};
         long value = mix((((long) x) * 0x9E3779B97F4A7C15L) ^ (((long) y) * 0xC2B2AE3D27D4EB4FL) ^ salt);
         return colors[(int) Math.floorMod(value, colors.length)];
     }
