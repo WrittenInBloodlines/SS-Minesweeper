@@ -17,10 +17,10 @@ public class MinesweeperView extends View {
     private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5, FORM_PREVIEW = 6;
     private static final String[] FLAG_FORMS = {"Classic", "Square", "Circle", "Long Staff", "Diamond", "Triangle", "Pennant", "Wave", "Heart", "Banner", "Star", "Arrow", "Split", "Leaf", "Lightning", "Crown"};
     // TEMPORARY TEST MODE: every form is available without tile requirements.
-    private static final int[] FORM_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final int[] FORM_MILESTONES = {0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500, 2750, 3000, 3250, 3500, 3750};
     private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
     // TEMPORARY TEST MODE: every theme is available without tile requirements.
-    private static final int[] THEME_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final int[] THEME_MILESTONES = {0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000};
     private static final String[] THEMES = {"Classic", "Red", "Orange", "Yellow", "Light Green", "Dark Green", "Light Blue", "Dark Blue", "Purple", "Pink", "White", "Gray", "Black", "Brown", "Christmas", "Halloween", "Rainbow"};
     private static final int[][] THEME_COLORS = {
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B},
@@ -119,11 +119,10 @@ public class MinesweeperView extends View {
         for (String value : prefs.getStringSet("achievements", new HashSet<String>())) {
             try { achievements.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
         }
-        unlockedThemes.add(0);
-        // TEMPORARY TEST MODE: unlock all themes for visual testing.
-        for (int i = 0; i < THEMES.length; i++) unlockedThemes.add(i);
-        for (String value : prefs.getStringSet("themes", new HashSet<String>())) {
-            try { unlockedThemes.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
+        // Rebuild theme unlocks from the current tile total so old test-mode unlocks do not remain.
+        unlockedThemes.clear();
+        for (int i = 0; i < THEMES.length; i++) {
+            if (discoveredTotal >= THEME_MILESTONES[i]) unlockedThemes.add(i);
         }
         if (selectedTheme < 0 || selectedTheme >= THEMES.length || !unlockedThemes.contains(selectedTheme)) selectedTheme = 0;
         if (selectedForm < 0 || selectedForm >= FLAG_FORMS.length || discoveredTotal < FORM_MILESTONES[selectedForm]) selectedForm = 0;
@@ -571,7 +570,7 @@ public class MinesweeperView extends View {
                     boolean unlocked = unlockedThemes.contains(i);
                     RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
-                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
+                    p.setColor(i == 15 ? 0xFFFF7900 : THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
                     p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
                     c.drawText(THEMES[i], row.left + dp(29), y + dp(4), p);
                     p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(8));
