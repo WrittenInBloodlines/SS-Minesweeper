@@ -290,7 +290,7 @@ public class MinesweeperView extends View {
             int centerY = 3 + random.nextInt(10);
             ArrayList<Long> brutalCandidates = new ArrayList<>();
             for (int y = Math.max(0, centerY - 7); y <= Math.min(15, centerY + 7); y++) {
-                for (int x = Math.max(0, centerX - 8); x <= Math.min(29, centerX + 8); x++) {
+                for (int x = Math.max(0, centerX - 7); x <= Math.min(29, centerX + 7); x++) {
                     if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) brutalCandidates.add(key(x, y));
                 }
             }
