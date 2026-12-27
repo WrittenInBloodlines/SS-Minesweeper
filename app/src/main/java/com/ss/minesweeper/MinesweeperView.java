@@ -284,22 +284,22 @@ public class MinesweeperView extends View {
             java.util.Collections.shuffle(eligible, random);
             for (int i = 0; i < 99 && i < eligible.size(); i++) boardMines.add(eligible.get(i));
         } else {
-            // Brutal: build a compact, dense mine field so 3 and 4 are common,
-            // 5–8 still appear, and 1–2 are pushed mostly to the outer edge.
-            int centerX = 7 + random.nextInt(16);
-            int centerY = 3 + random.nextInt(10);
+            // Brutal uses 180 mines (Classic remains at 99).
+            // A seeded 20x16 region at roughly 56% mine density makes 3 and 4
+            // the most common clues, then 5 and 6, while 7 and 8 are rarer.
+            // Clues 1 and 2 naturally become very uncommon.
+            int regionLeft = random.nextInt(11);
             ArrayList<Long> brutalCandidates = new ArrayList<>();
-            for (int y = Math.max(0, centerY - 7); y <= Math.min(15, centerY + 7); y++) {
-                for (int x = Math.max(0, centerX - 7); x <= Math.min(29, centerX + 7); x++) {
-                    if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) brutalCandidates.add(key(x, y));
+            for (int y = 0; y < 16; y++) {
+                for (int x = regionLeft; x < regionLeft + 20; x++) {
+                    if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) {
+                        brutalCandidates.add(key(x, y));
+                    }
                 }
             }
-            // Prefer a broad, dense cluster instead of scattered isolated mines.
             java.util.Collections.shuffle(brutalCandidates, random);
-            for (int i = 0; i < 99 && i < brutalCandidates.size(); i++) boardMines.add(brutalCandidates.get(i));
-            while (boardMines.size() < 99) {
-                int x = random.nextInt(30), y = random.nextInt(16);
-                if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) boardMines.add(key(x, y));
+            for (int i = 0; i < 180 && i < brutalCandidates.size(); i++) {
+                boardMines.add(brutalCandidates.get(i));
             }
         }
     }
