@@ -170,6 +170,8 @@ public class MinesweeperView extends View {
         } else if (screen == PAUSE) {
             screen = GAME;
             resumeGame();
+        } else if (screen == FORM_PREVIEW) {
+            screen = SHOP;
         } else {
             screen = PAUSE;
             paused = true;
@@ -388,13 +390,7 @@ public class MinesweeperView extends View {
     }
 
     private void drawFlag(Canvas c, float x, float y, int accent) {
-        p.setColor(0xFF18201F);
-        p.setStrokeWidth(dp(2.5f));
-        p.setStrokeCap(Paint.Cap.ROUND);
-        c.drawLine(x - dp(7), y + dp(13), x + dp(7), y + dp(13), p);
-        c.drawLine(x, y - dp(13), x, y + dp(13), p);
-        p.setColor(accent);
-        c.drawRect(x, y - dp(13), x + dp(15), y - dp(3), p);
+        drawFormPreview(c, x - dp(6), y - dp(2), selectedForm, accent);
     }
 
     private void drawPlayer(Canvas c, float x, float y, int tileX, int tileY) {
@@ -808,20 +804,34 @@ public class MinesweeperView extends View {
                 }
             }
         } else if (screen == SHOP) {
-            float top = card.top + dp(87);
-            for (int i = 0; i < THEMES.length; i++) {
-                float rowY = card.top + dp(119 + i * 43);
-                if (rowY > card.bottom - dp(62)) break;
-                if (y >= rowY - dp(21) && y <= rowY + dp(21)) {
-                    if (unlockedThemes.contains(i)) {
-                        selectedTheme = i;
-                        saveProgress();
+            if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = PAUSE; invalidate(); return; }
+            if (y >= card.top + dp(102) && y <= card.top + dp(137)) {
+                shopFormsTab = x >= card.centerX();
+                invalidate(); return;
+            }
+            if (!shopFormsTab) {
+                for (int i = 0; i < THEMES.length; i++) {
+                    float rowY = card.top + dp(158 + i * 35);
+                    if (rowY > card.bottom - dp(24)) break;
+                    if (y >= rowY - dp(16) && y <= rowY + dp(16)) {
+                        if (unlockedThemes.contains(i)) { selectedTheme = i; saveProgress(); }
+                        invalidate(); return;
                     }
-                    invalidate();
-                    return;
+                }
+            } else {
+                for (int i = 0; i < FLAG_FORMS.length; i++) {
+                    float rowY = card.top + dp(158 + i * 35);
+                    if (rowY > card.bottom - dp(24)) break;
+                    if (y >= rowY - dp(16) && y <= rowY + dp(16)) {
+                        if (x >= card.right - dp(39) && discoveredTotal >= FORM_MILESTONES[i]) {
+                            previewForm = i; screen = FORM_PREVIEW;
+                        } else if (x < card.right - dp(43) && discoveredTotal >= FORM_MILESTONES[i]) {
+                            selectedForm = i; saveProgress();
+                        }
+                        invalidate(); return;
+                    }
                 }
             }
-            if (y >= card.bottom - dp(62)) { screen = PAUSE; invalidate(); }
         } else if (screen == SETTINGS) {
             if (y > card.top + dp(105) && y < card.top + dp(160)) {
                 haptics = !haptics;
@@ -842,7 +852,12 @@ public class MinesweeperView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         float x = event.getX(), y = event.getY();
         if (screen != GAME) {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) handleMenuTap(x, y);
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                if (screen == FORM_PREVIEW) {
+                    RectF card = menuCard();
+                    if (x < card.left + dp(58) && y < card.top + dp(58)) { screen = SHOP; invalidate(); }
+                } else handleMenuTap(x, y);
+            }
             return true;
         }
         switch (event.getAction()) {
