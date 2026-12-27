@@ -14,7 +14,9 @@ import java.util.Locale;
 import java.util.Set;
 
 public class MinesweeperView extends View {
-    private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5;
+    private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5, FORM_PREVIEW = 6;
+    private static final String[] FLAG_FORMS = {"Classic", "Square", "Circle", "Long Staff", "Diamond", "Triangle", "Pennant", "Wave", "Double Flag", "Banner", "Star", "Arrow", "Split", "Leaf", "Lightning", "Crown"};
+    private static final int[] FORM_MILESTONES = {0, 100, 250, 400, 600, 850, 1100, 1400, 1750, 2200, 2700, 3300, 4000, 4800, 5700, 6800};
     private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
     private static final int[] THEME_MILESTONES = {0, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000};
     private static final String[] THEMES = {"Classic", "Crimson", "Ocean", "Violet", "Golden", "Mint", "Rose", "Midnight", "Christmas"};
@@ -39,6 +41,9 @@ public class MinesweeperView extends View {
     private final HashSet<Integer> unlockedThemes = new HashSet<>();
     private int screen = GAME;
     private int selectedTheme = 0;
+    private int selectedForm = 0;
+    private int previewForm = 0;
+    private boolean shopFormsTab = false;
     private int menuScroll = 0;
     private boolean started = false;
     private boolean haptics = true;
@@ -92,6 +97,7 @@ public class MinesweeperView extends View {
         worldOriginX = prefs.getInt("world_origin_x", 0);
         worldOriginY = prefs.getInt("world_origin_y", 0);
         selectedTheme = prefs.getInt("theme", 0);
+        selectedForm = prefs.getInt("flag_form", 0);
         haptics = prefs.getBoolean("haptics", true);
         revealed.addAll(readLongSet(prefs.getStringSet("revealed", null)));
         flags.addAll(readLongSet(prefs.getStringSet("flags", null)));
@@ -104,6 +110,7 @@ public class MinesweeperView extends View {
             try { unlockedThemes.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
         }
         if (selectedTheme < 0 || selectedTheme >= THEMES.length || !unlockedThemes.contains(selectedTheme)) selectedTheme = 0;
+        if (selectedForm < 0 || selectedForm >= FLAG_FORMS.length || discoveredTotal < FORM_MILESTONES[selectedForm]) selectedForm = 0;
     }
 
     private HashSet<Long> readLongSet(Set<String> values) {
@@ -131,6 +138,7 @@ public class MinesweeperView extends View {
         e.putInt("world_origin_x", worldOriginX);
         e.putInt("world_origin_y", worldOriginY);
         e.putInt("theme", selectedTheme);
+        e.putInt("flag_form", selectedForm);
         e.putBoolean("haptics", haptics);
         e.putStringSet("revealed", stringSetFromLongs(revealed));
         e.putStringSet("flags", stringSetFromLongs(flags));
