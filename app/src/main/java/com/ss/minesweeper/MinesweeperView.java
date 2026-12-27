@@ -719,9 +719,12 @@ public class MinesweeperView extends View {
         } else if (screen == SETTINGS) {
             drawCloseButton(c, card);
             drawSettingsRow(c, card, card.top + dp(132), "Haptic feedback", haptics ? "ON" : "OFF", "Tap to toggle");
-            drawSettingsRow(c, card, card.top + dp(202), "World size", worldMode == 0 ? "INFINITE" : worldMode == 1 ? "CLASSIC" : "BRUTAL", "Tap to choose your world");
+            String worldLabel = worldMode == 0 ? "INFINITE" : worldMode == 1 ? "CLASSIC" : "BRUTAL";
+            String worldHint = worldMode == 0 ? "Explore without borders" : worldMode == 1 ? "30 x 16  •  99 mines" : "30 x 16  •  clustered mines";
+            drawSettingsRow(c, card, card.top + dp(202), "World size", worldLabel, worldHint);
             String livesLabel = livesMode == 0 ? "INFINITE" : livesMode == 2 ? "HARDCORE" : configuredLives + " LIVES";
-            drawSettingsRow(c, card, card.top + dp(272), "Lives", livesLabel, "Tap to choose your challenge");
+            String livesHint = livesMode == 0 ? "No game over" : livesMode == 2 ? "One life  •  flags stay locked" : "Lose one life on each mine";
+            drawSettingsRow(c, card, card.top + dp(272), "Lives", livesLabel, livesHint);
         } else if (screen == STATS) {
             drawCloseButton(c, card);
             drawStatCard(c, card, card.top + dp(122), "Tiles discovered", String.valueOf(discoveredTotal), "YOUR MAP");
