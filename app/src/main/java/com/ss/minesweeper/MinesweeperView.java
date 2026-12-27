@@ -267,7 +267,7 @@ public class MinesweeperView extends View {
         int ring = Math.max(Math.abs(relativeX), Math.abs(relativeY));
         if (ring <= 1) return false;
         if (ring == 3) return ((relativeX + relativeY) & 1) == 0;
-        long seed = mix((((long) relativeX) * 0x9E3779B97F4A7C15L) ^ (((long) relativeY) * 0xC2B2AE3D27D4EB4FL) ^ 0x53534D494E45534CL);
+        long seed = mix((((long) relativeX) * 0x9E3779B97F4A7C15L) ^ (((long) relativeY) * 0xC2B2AE3D27D4EB4FL) ^ roundSeed ^ 0x53534D494E45534CL);
         double value = (seed >>> 11) * 0x1.0p-53;
         return value < 0.12;
     }
@@ -284,20 +284,22 @@ public class MinesweeperView extends View {
             java.util.Collections.shuffle(eligible, random);
             for (int i = 0; i < 99 && i < eligible.size(); i++) boardMines.add(eligible.get(i));
         } else {
-            // Brutal clusters mines together, creating more 3–8 neighbouring-mine counts.
-            while (boardMines.size() < 99) {
-                int x, y;
-                if (!boardMines.isEmpty() && random.nextFloat() < 0.78f) {
-                    Long anchor = new ArrayList<Long>(boardMines).get(random.nextInt(boardMines.size()));
-                    x = keyX(anchor) + random.nextInt(5) - 2;
-                    y = keyY(anchor) + random.nextInt(5) - 2;
-                } else {
-                    x = random.nextInt(30);
-                    y = random.nextInt(16);
+            // Brutal: build a compact, dense mine field so 3 and 4 are common,
+            // 5–8 still appear, and 1–2 are pushed mostly to the outer edge.
+            int centerX = 7 + random.nextInt(16);
+            int centerY = 3 + random.nextInt(10);
+            ArrayList<Long> brutalCandidates = new ArrayList<>();
+            for (int y = Math.max(0, centerY - 7); y <= Math.min(15, centerY + 7); y++) {
+                for (int x = Math.max(0, centerX - 8); x <= Math.min(29, centerX + 8); x++) {
+                    if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) brutalCandidates.add(key(x, y));
                 }
-                if (x < 0 || x >= 30 || y < 0 || y >= 16) continue;
-                if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) <= 1) continue;
-                boardMines.add(key(x, y));
+            }
+            // Prefer a broad, dense cluster instead of scattered isolated mines.
+            java.util.Collections.shuffle(brutalCandidates, random);
+            for (int i = 0; i < 99 && i < brutalCandidates.size(); i++) boardMines.add(brutalCandidates.get(i));
+            while (boardMines.size() < 99) {
+                int x = random.nextInt(30), y = random.nextInt(16);
+                if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) boardMines.add(key(x, y));
             }
         }
     }
@@ -307,7 +309,8 @@ public class MinesweeperView extends View {
         flags.clear();
         hitMines.clear();
         java.util.Random random = new java.util.Random();
-        roundSeed = random.nextLong();
+        long previousSeed = roundSeed;
+        do { roundSeed = random.nextLong(); } while (roundSeed == previousSeed);
         if (worldMode == 0) {
             worldOriginX = random.nextInt(200001) - 100000;
             worldOriginY = random.nextInt(200001) - 100000;
