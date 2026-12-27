@@ -509,51 +509,70 @@ public class MinesweeperView extends View {
         c.drawText("S • S   /   MINESWEEPER", card.centerX(), card.top + dp(27), p);
         p.setColor(0xFFF4F0E5);
         p.setTextSize(dp(25));
-        String title = screen == PAUSE ? "Paused" : screen == SHOP ? "Flag shop" : screen == SETTINGS ? "Settings" : screen == STATS ? "Statistics" : "Achievements";
+        String title = screen == PAUSE ? "Paused" : screen == SHOP ? "Customize" : screen == FORM_PREVIEW ? "Flag preview" : screen == SETTINGS ? "Settings" : screen == STATS ? "Statistics" : "Achievements";
         c.drawText(title, card.centerX(), card.top + dp(57), p);
         p.setTypeface(android.graphics.Typeface.DEFAULT);
         p.setColor(0xFF9FB5A8);
         p.setTextSize(dp(11));
         String subtitle = screen == PAUSE ? "Take a breather, explorer" :
-                screen == SHOP ? "A little style for your next expedition" :
+                screen == SHOP ? "Make every marker your own" : screen == FORM_PREVIEW ? FLAG_FORMS[previewForm] + "  •  preview" :
                 screen == SETTINGS ? "Make the world feel right" :
                 screen == STATS ? "Your journey so far" : "Small steps, big discoveries";
         c.drawText(subtitle, card.centerX(), card.top + dp(79), p);
         p.setColor(0xFF536B5C);
         c.drawLine(card.left + dp(22), card.top + dp(94), card.right - dp(22), card.top + dp(94), p);
 
-        if (screen == PAUSE) {
+        if (screen == FORM_PREVIEW) {
+            drawCloseButton(c, card);
+            float cx = card.centerX(), cy = card.centerY() - dp(12);
+            p.setColor(0xFF293B32);
+            c.drawRoundRect(new RectF(cx - dp(74), cy - dp(72), cx + dp(74), cy + dp(72)), dp(22), dp(22), p);
+            drawFormPreview(c, cx, cy, previewForm, THEME_COLORS[selectedTheme][2]);
+            p.setColor(0xFFB9C9BE); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(dp(11));
+            c.drawText("Your flags will use this shape", cx, cy + dp(105), p);
+        } else if (screen == PAUSE) {
             drawMenuButton(c, card, 0, "Resume", "Back to exploring");
             drawMenuButton(c, card, 1, "Flag shop", "Preview and equip flag styles");
             drawMenuButton(c, card, 2, "Settings", "Game preferences");
             drawMenuButton(c, card, 3, "Statistics", "Your exploration record");
             drawMenuButton(c, card, 4, "Achievements", "Milestones and rewards");
         } else if (screen == SHOP) {
-            for (int i = 0; i < THEMES.length; i++) {
-                float y = card.top + dp(119 + i * 43);
-                if (y > card.bottom - dp(53)) break;
-                boolean unlocked = unlockedThemes.contains(i);
-                RectF row = new RectF(card.left + dp(16), y - dp(19), card.right - dp(16), y + dp(19));
-                p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A);
-                c.drawRoundRect(row, dp(10), dp(10), p);
-                drawFlagPreview(c, row.left + dp(24), y, THEME_COLORS[i][2], unlocked);
-                p.setTextAlign(Paint.Align.LEFT);
-                p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91);
-                p.setTextSize(dp(13));
-                p.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
-                c.drawText(THEMES[i], row.left + dp(48), y + dp(4), p);
-                p.setTypeface(android.graphics.Typeface.DEFAULT);
-                p.setTextAlign(Paint.Align.RIGHT);
-                p.setTextSize(dp(10));
-                if (unlocked) {
-                    p.setColor(selectedTheme == i ? 0xFFE8C77A : 0xFFB9C9BE);
-                    c.drawText(selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP", row.right - dp(10), y + dp(4), p);
-                } else {
-                    p.setColor(0xFF9AA99F);
-                    c.drawText(milestoneForTheme(i) + " tiles", row.right - dp(10), y + dp(4), p);
+            drawCloseButton(c, card);
+            drawShopTabs(c, card);
+            if (!shopFormsTab) {
+                for (int i = 0; i < THEMES.length; i++) {
+                    float y = card.top + dp(158 + i * 35);
+                    if (y > card.bottom - dp(24)) break;
+                    boolean unlocked = unlockedThemes.contains(i);
+                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
+                    p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
+                    p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
+                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(12));
+                    c.drawText(THEMES[i], row.left + dp(30), y + dp(4), p);
+                    p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(9));
+                    p.setColor(unlocked && selectedTheme == i ? 0xFFE8C77A : 0xFFB9C9BE);
+                    c.drawText(unlocked ? (selectedTheme == i ? "EQUIPPED" : "TAP TO EQUIP") : milestoneForTheme(i) + " tiles", row.right - dp(9), y + dp(4), p);
+                }
+            } else {
+                for (int i = 0; i < FLAG_FORMS.length; i++) {
+                    float y = card.top + dp(158 + i * 35);
+                    if (y > card.bottom - dp(24)) break;
+                    boolean unlocked = discoveredTotal >= FORM_MILESTONES[i];
+                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
+                    p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
+                    drawFormPreview(c, row.left + dp(19), y, i, unlocked ? THEME_COLORS[selectedTheme][2] : 0xFF69766E);
+                    p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(11));
+                    c.drawText(FLAG_FORMS[i], row.left + dp(39), y + dp(4), p);
+                    p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(dp(8));
+                    if (unlocked) {
+                        p.setColor(selectedForm == i ? 0xFFE8C77A : 0xFFB9C9BE);
+                        c.drawText(selectedForm == i ? "EQUIPPED" : "TAP TO EQUIP", row.right - dp(42), y + dp(4), p);
+                    } else {
+                        p.setColor(0xFF9AA99F); c.drawText(FORM_MILESTONES[i] + " tiles", row.right - dp(42), y + dp(4), p);
+                    }
+                    drawEye(c, row.right - dp(17), y);
                 }
             }
-            drawBottomButton(c, card, "Back");
         } else if (screen == SETTINGS) {
             drawSettingsRow(c, card, card.top + dp(132), "Haptic feedback", haptics ? "ON" : "OFF", "Tap to toggle");
             drawSettingsRow(c, card, card.top + dp(202), "World size", "INFINITE", "Keep exploring forever");
@@ -611,6 +630,60 @@ public class MinesweeperView extends View {
         flag.lineTo(x, y - dp(1));
         flag.close();
         c.drawPath(flag, p);
+    }
+
+    private void drawCloseButton(Canvas c, RectF card) {
+        float x = card.left + dp(29), y = card.top + dp(29);
+        p.setColor(0xFF30463A); c.drawCircle(x, y, dp(15), p);
+        p.setColor(0xFFF4F0E5); p.setStrokeWidth(dp(1.8f)); p.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(x - dp(5), y - dp(5), x + dp(5), y + dp(5), p);
+        c.drawLine(x + dp(5), y - dp(5), x - dp(5), y + dp(5), p);
+    }
+
+    private void drawShopTabs(Canvas c, RectF card) {
+        float y = card.top + dp(119);
+        RectF a = new RectF(card.left + dp(18), y - dp(15), card.centerX() - dp(4), y + dp(15));
+        RectF b = new RectF(card.centerX() + dp(4), y - dp(15), card.right - dp(18), y + dp(15));
+        p.setColor(!shopFormsTab ? 0xFF496B58 : 0xFF26382F); c.drawRoundRect(a, dp(9), dp(9), p);
+        p.setColor(shopFormsTab ? 0xFF496B58 : 0xFF26382F); c.drawRoundRect(b, dp(9), dp(9), p);
+        p.setTextAlign(Paint.Align.CENTER); p.setTextSize(dp(11)); p.setColor(0xFFF4F0E5);
+        c.drawText("THEMES", a.centerX(), a.centerY() + dp(4), p);
+        c.drawText("FORMS", b.centerX(), b.centerY() + dp(4), p);
+    }
+
+    private void drawEye(Canvas c, float x, float y) {
+        p.setColor(0xFF9FB5A8); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.4f));
+        c.drawOval(new RectF(x - dp(7), y - dp(4), x + dp(7), y + dp(4)), p);
+        p.setStyle(Paint.Style.FILL); c.drawCircle(x, y, dp(2), p);
+    }
+
+    private void drawFormPreview(Canvas c, float x, float y, int form, int color) {
+        p.setColor(0xFF18201F); p.setStrokeWidth(dp(2.5f)); p.setStrokeCap(Paint.Cap.ROUND);
+        float poleTop = form == 3 ? y - dp(27) : y - dp(19);
+        c.drawLine(x, poleTop, x, y + dp(22), p);
+        c.drawLine(x - dp(9), y + dp(22), x + dp(9), y + dp(22), p);
+        p.setColor(color);
+        android.graphics.Path shape = new android.graphics.Path();
+        float top = poleTop, left = x, right = x + dp(27), bottom = top + dp(18);
+        switch (form) {
+            case 1: c.drawRect(left, top, right, bottom, p); break;
+            case 2: c.drawOval(left, top, right, bottom, p); break;
+            case 3: c.drawRect(left, top, x + dp(32), top + dp(15), p); break;
+            case 4: shape.moveTo(x,top); shape.lineTo(x+dp(16),top+dp(9)); shape.lineTo(x,bottom); shape.lineTo(x-dp(16),top+dp(9)); shape.close(); c.drawPath(shape,p); break;
+            case 5: shape.moveTo(x,top); shape.lineTo(right,bottom); shape.lineTo(x,bottom); shape.close(); c.drawPath(shape,p); break;
+            case 6: shape.moveTo(x,top); shape.lineTo(right,top+dp(5)); shape.lineTo(x+dp(20),bottom); shape.close(); c.drawPath(shape,p); break;
+            case 7: shape.moveTo(x,top); shape.cubicTo(x+dp(9),top+dp(12),x+dp(18),top-dp(2),right,top+dp(9)); shape.lineTo(right,bottom+dp(5)); shape.cubicTo(x+dp(18),bottom-dp(4),x+dp(9),bottom+dp(10),x,bottom); shape.close(); c.drawPath(shape,p); break;
+            case 8: c.drawRect(left,top,x+dp(11),bottom,p); c.drawRect(x+dp(14),top+dp(5),right+dp(9),bottom+dp(5),p); break;
+            case 9: c.drawRect(left,top,right+dp(5),bottom,p); break;
+            case 10:
+                for(int j=0;j<10;j++){double a=-Math.PI/2+j*Math.PI/5;float rr=dp(j%2==0?14:6);float px=x+dp(13)+(float)Math.cos(a)*rr;float py=top+dp(9)+(float)Math.sin(a)*rr;if(j==0)shape.moveTo(px,py);else shape.lineTo(px,py);}shape.close();c.drawPath(shape,p);break;
+            case 11: shape.moveTo(x,top);shape.lineTo(right+dp(9),top+dp(9));shape.lineTo(x,bottom);shape.lineTo(x+dp(7),top+dp(9));shape.close();c.drawPath(shape,p);break;
+            case 12: c.drawRect(left,top,x+dp(13),bottom,p);p.setColor(0xFFECE5D6);c.drawRect(x+dp(13),top,right,bottom,p);break;
+            case 13: shape.moveTo(x,top);shape.cubicTo(x+dp(32),top+dp(3),x+dp(22),bottom+dp(18),x+dp(5),bottom);shape.cubicTo(x+dp(9),top+dp(12),x-dp(4),top+dp(8),x,top);shape.close();c.drawPath(shape,p);break;
+            case 14: shape.moveTo(x+dp(14),top);shape.lineTo(x+dp(4),top+dp(10));shape.lineTo(x+dp(13),top+dp(10));shape.lineTo(x+dp(7),bottom);shape.lineTo(x+dp(25),top+dp(7));shape.lineTo(x+dp(17),top+dp(7));shape.close();c.drawPath(shape,p);break;
+            case 15: shape.moveTo(x,top);shape.lineTo(x+dp(8),top+dp(6));shape.lineTo(x+dp(16),top);shape.lineTo(x+dp(23),top+dp(7));shape.lineTo(right,bottom);shape.lineTo(x+dp(8),bottom-dp(2));shape.close();c.drawPath(shape,p);break;
+            default: shape.moveTo(x,top);shape.lineTo(right,top+dp(5));shape.lineTo(x,bottom);shape.close();c.drawPath(shape,p);break;
+        }
     }
 
     private void drawSettingsRow(Canvas c, RectF card, float y, String left, String right, String hint) {
