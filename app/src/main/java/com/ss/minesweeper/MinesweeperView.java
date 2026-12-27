@@ -321,13 +321,13 @@ public class MinesweeperView extends View {
             generateFiniteBoard();
         }
         currentLives = livesMode == 2 ? 1 : configuredLives;
-        started = true;
+        started = keepClock;
         if (!keepClock) {
             elapsedBefore = 0L;
             activeSince = 0L;
         }
         revealSpawnTile(worldOriginX, worldOriginY);
-        if (!paused && screen == GAME) startClock();
+        if (started && !paused && screen == GAME) startClock();
         saveProgress();
         invalidate();
     }
