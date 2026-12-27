@@ -38,7 +38,7 @@ public class MinesweeperView extends View {
             {0xFF343638, 0xFF202224, 0xFFB8B8B8},
             {0xFF79563C, 0xFF593D2B, 0xFFC99A6B},
             {0xFF315B45, 0xFF203F32, 0xFFE45B55},
-            {0xFF171717, 0xFF090909, 0xFFFF8A24},
+            {0xFFFF8A24, 0xFF171717, 0xFFFF8A24},
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B}
     };
 
