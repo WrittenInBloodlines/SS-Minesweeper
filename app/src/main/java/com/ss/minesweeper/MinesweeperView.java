@@ -16,20 +16,30 @@ import java.util.Set;
 public class MinesweeperView extends View {
     private static final int GAME = 0, PAUSE = 1, SHOP = 2, SETTINGS = 3, STATS = 4, ACHIEVEMENTS = 5, FORM_PREVIEW = 6;
     private static final String[] FLAG_FORMS = {"Classic", "Square", "Circle", "Long Staff", "Diamond", "Triangle", "Pennant", "Wave", "Heart", "Banner", "Star", "Arrow", "Split", "Leaf", "Lightning", "Crown"};
-    private static final int[] FORM_MILESTONES = {0, 100, 250, 400, 600, 850, 1100, 1400, 1750, 2200, 2700, 3300, 4000, 4800, 5700, 6800};
+    // TEMPORARY TEST MODE: every form is available without tile requirements.
+    private static final int[] FORM_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     private static final int[] MILESTONES = {100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000};
-    private static final int[] THEME_MILESTONES = {0, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000};
-    private static final String[] THEMES = {"Classic", "Crimson", "Ocean", "Violet", "Golden", "Mint", "Rose", "Midnight", "Christmas"};
+    // TEMPORARY TEST MODE: every theme is available without tile requirements.
+    private static final int[] THEME_MILESTONES = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final String[] THEMES = {"Classic", "Red", "Orange", "Yellow", "Light Green", "Dark Green", "Light Blue", "Dark Blue", "Purple", "Pink", "White", "Gray", "Black", "Brown", "Christmas", "Halloween", "Rainbow"};
     private static final int[][] THEME_COLORS = {
             {0xFF31594B, 0xFF24463B, 0xFFE34B4B},
-            {0xFF713B43, 0xFF552C35, 0xFFE58B91},
-            {0xFF31566E, 0xFF244255, 0xFF7EC5E8},
-            {0xFF57436F, 0xFF403252, 0xFFC1A0EF},
-            {0xFF796039, 0xFF59472B, 0xFFE9C36E},
-            {0xFF3C665C, 0xFF2C5048, 0xFF9AD9C2},
-            {0xFF78465D, 0xFF593448, 0xFFEAAAC6},
-            {0xFF424B63, 0xFF30384D, 0xFF9EADD8},
-            {0xFF315B45, 0xFF203F32, 0xFFE45B55}
+            {0xFF9B3535, 0xFF762626, 0xFFFF7777},
+            {0xFFB9682B, 0xFF8F4A1F, 0xFFFFB45C},
+            {0xFFB59A32, 0xFF8C7523, 0xFFFFE477},
+            {0xFF568C55, 0xFF3B6C3D, 0xFFB2E99C},
+            {0xFF285A3D, 0xFF1C432D, 0xFF70B987},
+            {0xFF68AFC7, 0xFF438AA8, 0xFFC1F0FF},
+            {0xFF315D91, 0xFF23466F, 0xFF80B7F0},
+            {0xFF704B9A, 0xFF523675, 0xFFC7A1F2},
+            {0xFFB96D91, 0xFF914D70, 0xFFFFB6D2},
+            {0xFFE5E5DF, 0xFFC9CAC5, 0xFFFFFFFF},
+            {0xFF777D7B, 0xFF555B59, 0xFFB8BFBC},
+            {0xFF343638, 0xFF202224, 0xFFB8B8B8},
+            {0xFF79563C, 0xFF593D2B, 0xFFC99A6B},
+            {0xFF315B45, 0xFF203F32, 0xFFE45B55},
+            {0xFF171717, 0xFF090909, 0xFFFF8A24},
+            {0xFF31594B, 0xFF24463B, 0xFFE34B4B}
     };
 
     private final Paint p = new Paint(3);
@@ -106,6 +116,8 @@ public class MinesweeperView extends View {
             try { achievements.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
         }
         unlockedThemes.add(0);
+        // TEMPORARY TEST MODE: unlock all themes for visual testing.
+        for (int i = 0; i < THEMES.length; i++) unlockedThemes.add(i);
         for (String value : prefs.getStringSet("themes", new HashSet<String>())) {
             try { unlockedThemes.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
         }
@@ -352,6 +364,8 @@ public class MinesweeperView extends View {
                     p.setColor(0xFFB63D3D);
                 } else if (known) {
                     p.setColor((x + y) % 2 == 0 ? 0xFFE2D2B2 : 0xFFD4C19D);
+                } else if (theme == 16) {
+                    p.setColor(rainbowColor(x, y, 0x51A7L));
                 } else {
                     p.setColor((x + y) % 2 == 0 ? light : dark);
                 }
@@ -369,10 +383,16 @@ public class MinesweeperView extends View {
                         c.drawCircle(sx, sy, dp(3), p);
                     }
                 }
-                if (flags.contains(k)) drawFlag(c, sx, sy, accent);
+                if (flags.contains(k)) drawFlag(c, sx, sy, theme == 16 ? rainbowColor(x, y, 0xF1A6L) : accent);
             }
         }
         drawPlayer(c, getWidth() / 2f, getHeight() / 2f, centerX, centerY);
+    }
+
+    private int rainbowColor(int x, int y, long salt) {
+        int[] colors = {0xFFE53935, 0xFFFF8F00, 0xFFFDD835, 0xFF43A047, 0xFF00ACC1, 0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60, 0xFFFFFFFF, 0xFF212121};
+        long value = mix((((long) x) * 0x9E3779B97F4A7C15L) ^ (((long) y) * 0xC2B2AE3D27D4EB4FL) ^ salt);
+        return colors[(int) Math.floorMod(value, colors.length)];
     }
 
     private int numberColor(int n) {
@@ -540,7 +560,7 @@ public class MinesweeperView extends View {
                     float y = card.top + dp(158 + i * 35);
                     if (y > card.bottom - dp(24)) break;
                     boolean unlocked = unlockedThemes.contains(i);
-                    RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
+                    RectF row = new RectF(card.left + dp(16), y - dp(9), card.right - dp(16), y + dp(9));
                     p.setColor(unlocked ? 0xFF2A4035 : 0xFF222F2A); c.drawRoundRect(row, dp(9), dp(9), p);
                     p.setColor(THEME_COLORS[i][2]); c.drawCircle(row.left + dp(15), y, dp(6), p);
                     p.setTextAlign(Paint.Align.LEFT); p.setColor(unlocked ? 0xFFF4F0E5 : 0xFF8C9B91); p.setTextSize(dp(12));
