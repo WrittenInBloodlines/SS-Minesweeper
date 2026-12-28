@@ -284,22 +284,12 @@ public class MinesweeperView extends View {
             java.util.Collections.shuffle(eligible, random);
             for (int i = 0; i < 99 && i < eligible.size(); i++) boardMines.add(eligible.get(i));
         } else {
-            // Brutal uses 180 mines (Classic remains at 99).
-            // A seeded 20x16 region at roughly 56% mine density makes 3 and 4
-            // the most common clues, then 5 and 6, while 7 and 8 are rarer.
-            // Clues 1 and 2 naturally become very uncommon.
-            int regionLeft = random.nextInt(11);
-            ArrayList<Long> brutalCandidates = new ArrayList<>();
-            for (int y = 0; y < 16; y++) {
-                for (int x = regionLeft; x < regionLeft + 20; x++) {
-                    if (Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) > 1) {
-                        brutalCandidates.add(key(x, y));
-                    }
-                }
-            }
-            java.util.Collections.shuffle(brutalCandidates, random);
-            for (int i = 0; i < 180 && i < brutalCandidates.size(); i++) {
-                boardMines.add(brutalCandidates.get(i));
+            // Brutal gets a seeded random mine count between 350 and 420.
+            // Classic remains fixed at 99 mines.
+            int mineCount = 350 + random.nextInt(71);
+            java.util.Collections.shuffle(eligible, random);
+            for (int i = 0; i < mineCount && i < eligible.size(); i++) {
+                boardMines.add(eligible.get(i));
             }
         }
     }
@@ -344,7 +334,7 @@ public class MinesweeperView extends View {
     }
 
     private void checkRoundComplete() {
-        if (worldMode != 0 && revealed.size() >= (30 * 16 - 99)) {
+        if (worldMode != 0 && revealed.size() >= (30 * 16 - boardMines.size())) {
             startNewRound(true);
         }
     }
