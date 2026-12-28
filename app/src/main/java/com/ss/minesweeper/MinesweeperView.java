@@ -491,7 +491,7 @@ public class MinesweeperView extends View {
         if (currentStreak > bestModeStreak[category]) bestModeStreak[category] = currentStreak;
         if (currentStreak >= 10) unlockAchievement("streak_10");
         if (currentStreak >= 25) unlockAchievement("streak_25");
-        if (livesMode == 2 && discoveredTotal + 1 >= 100) unlockAchievement("hardcore_100");
+        if (livesMode == 2 && discoveredTotal >= 100) unlockAchievement("hardcore_100");
         saveProgress();
     }
 
