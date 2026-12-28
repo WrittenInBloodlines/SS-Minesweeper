@@ -72,6 +72,8 @@ public class MinesweeperView extends View {
     private int worldMode = 0;
     private long roundSeed = 1L;
     private final HashSet<Long> boardMines = new HashSet<>();
+    // Brutal map chunks are 30x16 tiles; (0,0) is the original board.
+    private final HashSet<Long> brutalChunks = new HashSet<>();
     private boolean paused = false;
     private float playerX = 0f, playerY = 0f;
     private int worldOriginX = 0, worldOriginY = 0;
@@ -123,7 +125,10 @@ public class MinesweeperView extends View {
         currentLives = Math.max(1, Math.min(999, prefs.getInt("current_lives", configuredLives)));
         worldMode = Math.max(0, Math.min(2, prefs.getInt("world_mode", 0)));
         roundSeed = prefs.getLong("round_seed", System.currentTimeMillis());
-        if (worldMode != 0) generateFiniteBoard();
+        if (worldMode != 0) {
+            if (worldMode == 2) brutalChunks.addAll(readLongSet(prefs.getStringSet("brutal_chunks", null)));
+            generateFiniteBoard();
+        }
         revealed.addAll(readLongSet(prefs.getStringSet("revealed", null)));
         flags.addAll(readLongSet(prefs.getStringSet("flags", null)));
         hitMines.addAll(readLongSet(prefs.getStringSet("hit", null)));
@@ -171,6 +176,7 @@ public class MinesweeperView extends View {
         e.putInt("current_lives", currentLives);
         e.putInt("world_mode", worldMode);
         e.putLong("round_seed", roundSeed);
+        e.putStringSet("brutal_chunks", stringSetFromLongs(brutalChunks));
         e.putStringSet("revealed", stringSetFromLongs(revealed));
         e.putStringSet("flags", stringSetFromLongs(flags));
         e.putStringSet("hit", stringSetFromLongs(hitMines));
@@ -257,7 +263,11 @@ public class MinesweeperView extends View {
     }
 
     private boolean isInsideBoard(int x, int y) {
-        return worldMode == 0 || (x >= 0 && x < 30 && y >= 0 && y < 16);
+        if (worldMode == 0) return true;
+        if (worldMode == 1) return x >= 0 && x < 30 && y >= 0 && y < 16;
+        int chunkX = Math.floorDiv(x, 30);
+        int chunkY = Math.floorDiv(y, 16);
+        return brutalChunks.contains(key(chunkX, chunkY));
     }
 
     private boolean isMine(int x, int y) {
@@ -275,6 +285,11 @@ public class MinesweeperView extends View {
     private void generateFiniteBoard() {
         boardMines.clear();
         if (worldMode == 0) return;
+        if (worldMode == 2) {
+            if (brutalChunks.isEmpty()) brutalChunks.add(key(0, 0));
+            for (long chunk : new HashSet<>(brutalChunks)) generateBrutalChunk(keyX(chunk), keyY(chunk));
+            return;
+        }
         java.util.Random random = new java.util.Random(roundSeed);
         ArrayList<Long> eligible = new ArrayList<>();
         for (int y = 0; y < 16; y++) for (int x = 0; x < 30; x++) {
@@ -283,15 +298,44 @@ public class MinesweeperView extends View {
         if (worldMode == 1) {
             java.util.Collections.shuffle(eligible, random);
             for (int i = 0; i < 99 && i < eligible.size(); i++) boardMines.add(eligible.get(i));
-        } else {
-            // Brutal gets a seeded random mine count between 350 and 420.
-            // Classic remains fixed at 99 mines.
-            int mineCount = 350 + random.nextInt(71);
-            java.util.Collections.shuffle(eligible, random);
-            for (int i = 0; i < mineCount && i < eligible.size(); i++) {
-                boardMines.add(eligible.get(i));
+        } 
+    }
+
+    private void generateBrutalChunk(int chunkX, int chunkY) {
+        long chunkSeed = mix(roundSeed ^ (((long) chunkX) * 0x9E3779B97F4A7C15L)
+                ^ (((long) chunkY) * 0xC2B2AE3D27D4EB4FL));
+        java.util.Random random = new java.util.Random(chunkSeed);
+        ArrayList<Long> candidates = new ArrayList<>();
+        int left = chunkX * 30, top = chunkY * 16;
+        for (int y = top; y < top + 16; y++) {
+            for (int x = left; x < left + 30; x++) {
+                // Keep the original starting clearing safe in the first chunk.
+                if (chunkX == 0 && chunkY == 0
+                        && Math.max(Math.abs(x - worldOriginX), Math.abs(y - worldOriginY)) <= 1) continue;
+                candidates.add(key(x, y));
             }
         }
+        java.util.Collections.shuffle(candidates, random);
+        int mineCount = 350 + random.nextInt(71);
+        for (int i = 0; i < mineCount && i < candidates.size(); i++) boardMines.add(candidates.get(i));
+    }
+
+    private void trySpawnBrutalChunk() {
+        if (worldMode != 2 || Math.random() >= 0.0015) return;
+        int[][] directions = {{1,0},{-1,0},{0,1},{0,-1}};
+        java.util.ArrayList<Long> choices = new java.util.ArrayList<>();
+        for (long chunk : brutalChunks) {
+            int cx = keyX(chunk), cy = keyY(chunk);
+            for (int[] d : directions) {
+                long next = key(cx + d[0], cy + d[1]);
+                if (!brutalChunks.contains(next) && !choices.contains(next)) choices.add(next);
+            }
+        }
+        if (choices.isEmpty()) return;
+        long next = choices.get(new java.util.Random(roundSeed ^ SystemClock.elapsedRealtime()).nextInt(choices.size()));
+        brutalChunks.add(next);
+        generateBrutalChunk(keyX(next), keyY(next));
+        saveProgress();
     }
 
     private void startNewRound(boolean keepClock) {
@@ -301,6 +345,7 @@ public class MinesweeperView extends View {
         java.util.Random random = new java.util.Random();
         long previousSeed = roundSeed;
         do { roundSeed = random.nextLong(); } while (roundSeed == previousSeed);
+        if (worldMode == 2) brutalChunks.clear();
         if (worldMode == 0) {
             worldOriginX = random.nextInt(200001) - 100000;
             worldOriginY = random.nextInt(200001) - 100000;
@@ -334,8 +379,9 @@ public class MinesweeperView extends View {
     }
 
     private void checkRoundComplete() {
-        if (worldMode != 0 && revealed.size() >= (30 * 16 - boardMines.size())) {
-            startNewRound(true);
+        if (worldMode != 0) {
+            int boardTiles = worldMode == 1 ? 30 * 16 : brutalChunks.size() * 30 * 16;
+            if (revealed.size() >= boardTiles - boardMines.size()) startNewRound(true);
         }
     }
 
@@ -372,7 +418,11 @@ public class MinesweeperView extends View {
                 }
             }
         }
-        if (changed) { checkAchievements(); checkRoundComplete(); }
+        if (changed) {
+            checkAchievements();
+            if (worldMode == 2) trySpawnBrutalChunk();
+            checkRoundComplete();
+        }
     }
 
     private void checkPlayerTile() {
