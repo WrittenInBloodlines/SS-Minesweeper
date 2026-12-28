@@ -316,7 +316,7 @@ public class MinesweeperView extends View {
             }
         }
         java.util.Collections.shuffle(candidates, random);
-        int mineCount = 300 + random.nextInt(61);
+        int mineCount = 260 + random.nextInt(61);
         for (int i = 0; i < mineCount && i < candidates.size(); i++) boardMines.add(candidates.get(i));
     }
 
