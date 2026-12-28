@@ -50,7 +50,7 @@ public class MinesweeperView extends View {
     private final HashSet<Long> revealed = new HashSet<>();
     private final HashSet<Long> flags = new HashSet<>();
     private final HashSet<Long> hitMines = new HashSet<>();
-    private final HashSet<Integer> achievements = new HashSet<>();
+    private final HashSet<String> achievements = new HashSet<>();
     private final HashSet<Integer> unlockedThemes = new HashSet<>();
     private int screen = GAME;
     private int selectedTheme = 0;
@@ -83,6 +83,11 @@ public class MinesweeperView extends View {
     private long activeSince = 0L;
     private long discoveredTotal = 0L;
     private long flagsPlacedTotal = 0L;
+    private long correctFlagsTotal = 0L, roundsPlayed = 0L, currentStreak = 0L, longestStreak = 0L, comboPoints = 0L;
+    private final long[] bestModeStreak = new long[4];
+    private static final String[] ACHIEVEMENT_IDS = {"first_field","first_flag","correct_flags_10","correct_flags_50","hardcore_100","streak_10","streak_25","rounds_5","classic_round","brutal_round","fields_100","fields_500","fields_1000","fields_2500","fields_5000","fields_10000","fields_15000"};
+    private static final String[] ACHIEVEMENT_NAMES = {"First Steps","Bullseye","Sharp Eyes","Flag Master","Hardcore Explorer","On a Roll","Unstoppable","Regular Explorer","Classic Conqueror","Brutal Survivor","100 Fields Discovered","500 Fields Discovered","1,000 Fields Discovered","2,500 Fields Discovered","5,000 Fields Discovered","10,000 Fields Discovered","15,000 Fields Discovered"};
+    private static final String[] ACHIEVEMENT_DESCRIPTIONS = {"Discover your first field","Place your first flag on a mine","Correctly flag 10 mines","Correctly flag 50 mines","Discover 100 fields in Hardcore","Reach a 10-field streak","Reach a 25-field streak","Play 5 rounds","Complete a Classic round","Complete a Brutal round","Discover 100 fields","Discover 500 fields","Discover 1,000 fields","Discover 2,500 fields","Discover 5,000 fields","Discover 10,000 fields","Discover 15,000 fields"};
     private String achievementBanner = "";
     private long achievementBannerUntil = 0L;
     private float density;
@@ -113,6 +118,12 @@ public class MinesweeperView extends View {
         elapsedBefore = prefs.getLong("elapsed", 0L);
         discoveredTotal = prefs.getLong("discovered", 0L);
         flagsPlacedTotal = prefs.getLong("flags_placed", 0L);
+        correctFlagsTotal = prefs.getLong("correct_flags", 0L);
+        roundsPlayed = prefs.getLong("rounds_played", 0L);
+        currentStreak = prefs.getLong("current_streak", 0L);
+        longestStreak = prefs.getLong("longest_streak", 0L);
+        comboPoints = prefs.getLong("combo_points", 0L);
+        for (int i = 0; i < bestModeStreak.length; i++) bestModeStreak[i] = prefs.getLong("best_streak_" + i, 0L);
         playerX = Math.round(prefs.getFloat("player_x", 0f));
         playerY = Math.round(prefs.getFloat("player_y", 0f));
         worldOriginX = prefs.getInt("world_origin_x", 0);
@@ -133,7 +144,11 @@ public class MinesweeperView extends View {
         flags.addAll(readLongSet(prefs.getStringSet("flags", null)));
         hitMines.addAll(readLongSet(prefs.getStringSet("hit", null)));
         for (String value : prefs.getStringSet("achievements", new HashSet<String>())) {
-            try { achievements.add(Integer.parseInt(value)); } catch (NumberFormatException ignored) { }
+            if (value.startsWith("a_")) achievements.add(value.substring(2));
+            else {
+                try { int oldTarget = Integer.parseInt(value); if (oldTarget > 0) achievements.add("fields_" + oldTarget); }
+                catch (NumberFormatException ignored) { }
+            }
         }
         // Rebuild theme unlocks from the current tile total so old test-mode unlocks do not remain.
         unlockedThemes.clear();
@@ -164,6 +179,12 @@ public class MinesweeperView extends View {
         e.putLong("elapsed", getElapsed());
         e.putLong("discovered", discoveredTotal);
         e.putLong("flags_placed", flagsPlacedTotal);
+        e.putLong("correct_flags", correctFlagsTotal);
+        e.putLong("rounds_played", roundsPlayed);
+        e.putLong("current_streak", currentStreak);
+        e.putLong("longest_streak", longestStreak);
+        e.putLong("combo_points", comboPoints);
+        for (int i = 0; i < bestModeStreak.length; i++) e.putLong("best_streak_" + i, bestModeStreak[i]);
         e.putFloat("player_x", playerX);
         e.putFloat("player_y", playerY);
         e.putInt("world_origin_x", worldOriginX);
@@ -181,7 +202,7 @@ public class MinesweeperView extends View {
         e.putStringSet("flags", stringSetFromLongs(flags));
         e.putStringSet("hit", stringSetFromLongs(hitMines));
         HashSet<String> a = new HashSet<>();
-        for (Integer value : achievements) a.add(String.valueOf(value));
+        for (String value : achievements) a.add("a_" + value);
         e.putStringSet("achievements", a);
         HashSet<String> t = new HashSet<>();
         for (Integer value : unlockedThemes) t.add(String.valueOf(value));
@@ -346,6 +367,8 @@ public class MinesweeperView extends View {
         long previousSeed = roundSeed;
         do { roundSeed = random.nextLong(); } while (roundSeed == previousSeed);
         if (worldMode == 2) brutalChunks.clear();
+        roundsPlayed++;
+        currentStreak = 0L;
         if (worldMode == 0) {
             worldOriginX = random.nextInt(200001) - 100000;
             worldOriginY = random.nextInt(200001) - 100000;
@@ -374,6 +397,7 @@ public class MinesweeperView extends View {
         long k = key(x, y);
         if (!isMine(x, y) && revealed.add(k)) {
             discoveredTotal++;
+            registerSafeDiscovery();
             checkAchievements();
         }
     }
@@ -381,7 +405,11 @@ public class MinesweeperView extends View {
     private void checkRoundComplete() {
         if (worldMode != 0) {
             int boardTiles = worldMode == 1 ? 30 * 16 : brutalChunks.size() * 30 * 16;
-            if (revealed.size() >= boardTiles - boardMines.size()) startNewRound(true);
+            if (revealed.size() >= boardTiles - boardMines.size()) {
+                if (worldMode == 1) unlockAchievement("classic_round");
+                if (worldMode == 2) unlockAchievement("brutal_round");
+                startNewRound(true);
+            }
         }
     }
 
@@ -404,6 +432,7 @@ public class MinesweeperView extends View {
             if (!isInsideBoard(cx, cy) || flags.contains(current) || revealed.contains(current) || isMine(cx, cy)) continue;
             if (!revealed.add(current)) continue;
             discoveredTotal++;
+            registerSafeDiscovery();
             changed = true;
             if (numberAt(cx, cy) == 0) {
                 for (int dy = -1; dy <= 1; dy++) {
@@ -430,6 +459,7 @@ public class MinesweeperView extends View {
         long k = key(x, y);
         if (flags.contains(k)) return;
         if (isMine(x, y)) {
+            currentStreak = 0L;
             if (hitMines.add(k) && livesMode != 0) {
                 currentLives = Math.max(0, currentLives - 1);
                 if (currentLives == 0) {
@@ -448,16 +478,46 @@ public class MinesweeperView extends View {
         return 5000 + (index - MILESTONES.length + 1) * 1000;
     }
 
+    private int streakCategory() {
+        if (livesMode == 2) return 3;
+        return worldMode == 1 ? 1 : worldMode == 2 ? 2 : 0;
+    }
+
+    private void registerSafeDiscovery() {
+        currentStreak++;
+        comboPoints += Math.min(5L, 1L + (currentStreak - 1L) / 5L);
+        if (currentStreak > longestStreak) longestStreak = currentStreak;
+        int category = streakCategory();
+        if (currentStreak > bestModeStreak[category]) bestModeStreak[category] = currentStreak;
+        if (currentStreak >= 10) unlockAchievement("streak_10");
+        if (currentStreak >= 25) unlockAchievement("streak_25");
+        if (livesMode == 2 && discoveredTotal + 1 >= 100) unlockAchievement("hardcore_100");
+        saveProgress();
+    }
+
+    private void unlockAchievement(String id) {
+        if (!achievements.add(id)) return;
+        int index = -1;
+        for (int i = 0; i < ACHIEVEMENT_IDS.length; i++) if (ACHIEVEMENT_IDS[i].equals(id)) { index = i; break; }
+        achievementBanner = "Achievement unlocked  •  " + (index >= 0 ? ACHIEVEMENT_NAMES[index] : id);
+        achievementBannerUntil = SystemClock.elapsedRealtime() + 3200L;
+        saveProgress();
+        if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
     private void checkAchievements() {
-        for (int target : MILESTONES) {
-            if (discoveredTotal >= target && !achievements.contains(target)) {
-                achievements.add(target);
-                achievementBanner = "Achievement unlocked  •  " + target + " tiles";
-                achievementBannerUntil = SystemClock.elapsedRealtime() + 3200L;
-                saveProgress();
-                if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-            }
-        }
+        if (discoveredTotal >= 1) unlockAchievement("first_field");
+        if (discoveredTotal >= 100) unlockAchievement("fields_100");
+        if (discoveredTotal >= 500) unlockAchievement("fields_500");
+        if (discoveredTotal >= 1000) unlockAchievement("fields_1000");
+        if (discoveredTotal >= 2500) unlockAchievement("fields_2500");
+        if (discoveredTotal >= 5000) unlockAchievement("fields_5000");
+        if (discoveredTotal >= 10000) unlockAchievement("fields_10000");
+        if (discoveredTotal >= 15000) unlockAchievement("fields_15000");
+        if (correctFlagsTotal >= 1) unlockAchievement("first_flag");
+        if (correctFlagsTotal >= 10) unlockAchievement("correct_flags_10");
+        if (correctFlagsTotal >= 50) unlockAchievement("correct_flags_50");
+        if (roundsPlayed >= 5) unlockAchievement("rounds_5");
         for (int i = 1; i < THEME_MILESTONES.length; i++) {
             if (discoveredTotal >= THEME_MILESTONES[i] && !unlockedThemes.contains(i)) {
                 unlockedThemes.add(i);
@@ -616,6 +676,16 @@ public class MinesweeperView extends View {
         p.setTextSize(dp(11));
         c.drawText("DISCOVERED  " + discoveredTotal, pad, getHeight() - dp(18), p);
         if (livesMode != 0) drawLivesHud(c);
+        if (currentStreak > 1) {
+            p.setColor(0xDD17231F);
+            RectF combo = new RectF(getWidth() / 2f - dp(65), pad + dp(50), getWidth() / 2f + dp(65), pad + dp(82));
+            c.drawRoundRect(combo, dp(11), dp(11), p);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setColor(0xFFE8C77A);
+            p.setTextSize(dp(12));
+            long multiplier = Math.min(5L, 1L + (currentStreak - 1L) / 5L);
+            c.drawText(currentStreak + " STREAK  •  " + multiplier + "x", combo.centerX(), combo.centerY() + dp(4), p);
+        }
     }
 
     private void drawLivesHud(Canvas c) {
@@ -770,23 +840,29 @@ public class MinesweeperView extends View {
             drawSettingsRow(c, card, card.top + dp(272), "Lives", livesLabel, livesHint);
         } else if (screen == STATS) {
             drawCloseButton(c, card);
-            drawStatCard(c, card, card.top + dp(122), "Tiles discovered", String.valueOf(discoveredTotal), "YOUR MAP");
-            drawStatCard(c, card, card.top + dp(190), "Flags placed", String.valueOf(flagsPlacedTotal), "MARKERS");
-            drawStatCard(c, card, card.top + dp(258), "Achievements", achievements.size() + " / " + MILESTONES.length, "MILESTONES");
-            drawStatCard(c, card, card.top + dp(326), "Time explored", formatTime(getElapsed()), "PLAY TIME");
+            c.save();
+            c.clipRect(card.left + dp(8), card.top + dp(105), card.right - dp(8), card.bottom - dp(14));
+            String[] labels = {"Fields discovered","Flags placed","Correct flags","Rounds played","Longest streak","Best streak • Infinite","Best streak • Classic","Best streak • Brutal","Best streak • Hardcore","Combo points","Achievements"};
+            String[] values = {String.valueOf(discoveredTotal),String.valueOf(flagsPlacedTotal),String.valueOf(correctFlagsTotal),String.valueOf(roundsPlayed),String.valueOf(longestStreak),String.valueOf(bestModeStreak[0]),String.valueOf(bestModeStreak[1]),String.valueOf(bestModeStreak[2]),String.valueOf(bestModeStreak[3]),String.valueOf(comboPoints),achievements.size() + " / " + ACHIEVEMENT_IDS.length};
+            for (int i = 0; i < labels.length; i++) {
+                float y = card.top + dp(132 + i * 54) - menuScroll;
+                if (y < card.top + dp(108) || y > card.bottom + dp(28)) continue;
+                drawStatCard(c, card, y, labels[i], values[i], i == 9 ? "MULTIPLIER BONUS" : "RECORD");
+            }
+            c.restore();
         } else if (screen == ACHIEVEMENTS) {
             drawCloseButton(c, card);
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(0xFFE8C77A);
             p.setTextSize(dp(13));
-            c.drawText(achievements.size() + " milestones unlocked", card.centerX(), card.top + dp(119), p);
+            c.drawText(achievements.size() + " / " + ACHIEVEMENT_IDS.length + " achievements unlocked", card.centerX(), card.top + dp(119), p);
             c.save();
             c.clipRect(card.left + dp(8), card.top + dp(145), card.right - dp(8), card.bottom - dp(16));
-            for (int i = 0; i < MILESTONES.length; i++) {
-                float y = card.top + dp(166 + i * 38) - menuScroll;
-                if (y < card.top + dp(128) || y > card.bottom + dp(28)) continue;
-                boolean done = achievements.contains(MILESTONES[i]);
-                RectF row = new RectF(card.left + dp(16), y - dp(15), card.right - dp(16), y + dp(15));
+            for (int i = 0; i < ACHIEVEMENT_IDS.length; i++) {
+                float y = card.top + dp(166 + i * 44) - menuScroll;
+                if (y < card.top + dp(128) || y > card.bottom + dp(38)) continue;
+                boolean done = achievements.contains(ACHIEVEMENT_IDS[i]);
+                RectF row = new RectF(card.left + dp(16), y - dp(18), card.right - dp(16), y + dp(18));
                 p.setColor(done ? 0xFF304B3C : 0xFF222F2A);
                 c.drawRoundRect(row, dp(9), dp(9), p);
                 p.setTextAlign(Paint.Align.LEFT);
@@ -794,11 +870,14 @@ public class MinesweeperView extends View {
                 p.setTextSize(dp(12));
                 c.drawText(done ? "✦" : "○", row.left + dp(12), y + dp(4), p);
                 p.setColor(done ? 0xFFF4F0E5 : 0xFF9AA99F);
-                p.setTextSize(dp(11));
-                c.drawText(MILESTONES[i] + " tiles discovered", row.left + dp(34), y + dp(4), p);
+                p.setTextSize(dp(10));
+                c.drawText(ACHIEVEMENT_NAMES[i], row.left + dp(32), y - dp(2), p);
+                p.setColor(0xFF9AA99F);
+                p.setTextSize(dp(8));
+                c.drawText(ACHIEVEMENT_DESCRIPTIONS[i], row.left + dp(32), y + dp(11), p);
                 p.setTextAlign(Paint.Align.RIGHT);
                 p.setTextSize(dp(8));
-                c.drawText(done ? "UNLOCKED" : "LOCKED", row.right - dp(10), y + dp(4), p);
+                c.drawText(done ? "UNLOCKED" : "LOCKED", row.right - dp(9), y + dp(4), p);
             }
             c.restore();
         }
@@ -984,6 +1063,10 @@ public class MinesweeperView extends View {
         } else {
             flags.add(k);
             flagsPlacedTotal++;
+            if (isMine(x, y)) {
+                correctFlagsTotal++;
+                checkAchievements();
+            }
         }
         if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
         saveProgress();
@@ -1120,12 +1203,12 @@ public class MinesweeperView extends View {
             }
             if (event.getAction() == MotionEvent.ACTION_MOVE) {
                 float totalDy = y - menuTouchStartY;
-                if (screen == SHOP || screen == ACHIEVEMENTS) {
+                if (screen == SHOP || screen == ACHIEVEMENTS || screen == STATS) {
                     if (Math.abs(totalDy) > dp(7)) menuDragging = true;
                     if (menuDragging) {
                         menuScroll += Math.round(menuLastY - y);
-                        int count = screen == ACHIEVEMENTS ? MILESTONES.length : (shopFormsTab ? FLAG_FORMS.length : THEMES.length);
-                        int contentHeight = count * 38 + 20;
+                        int count = screen == ACHIEVEMENTS ? ACHIEVEMENT_IDS.length : screen == STATS ? 11 : (shopFormsTab ? FLAG_FORMS.length : THEMES.length);
+                        int contentHeight = count * (screen == ACHIEVEMENTS ? 44 : screen == STATS ? 54 : 38) + 20;
                         int viewportHeight = Math.max(0, Math.round(card.height() - dp(165)));
                         int maxScroll = Math.max(0, Math.round(dp(contentHeight) - viewportHeight));
                         menuScroll = Math.max(0, Math.min(maxScroll, menuScroll));
