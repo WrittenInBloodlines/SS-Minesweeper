@@ -842,8 +842,8 @@ public class MinesweeperView extends View {
             drawCloseButton(c, card);
             c.save();
             c.clipRect(card.left + dp(8), card.top + dp(105), card.right - dp(8), card.bottom - dp(14));
-            String[] labels = {"Fields discovered","Flags placed","Correct flags","Rounds played","Longest streak","Best streak • Infinite","Best streak • Classic","Best streak • Brutal","Best streak • Hardcore","Combo points","Achievements"};
-            String[] values = {String.valueOf(discoveredTotal),String.valueOf(flagsPlacedTotal),String.valueOf(correctFlagsTotal),String.valueOf(roundsPlayed),String.valueOf(longestStreak),String.valueOf(bestModeStreak[0]),String.valueOf(bestModeStreak[1]),String.valueOf(bestModeStreak[2]),String.valueOf(bestModeStreak[3]),String.valueOf(comboPoints),achievements.size() + " / " + ACHIEVEMENT_IDS.length};
+            String[] labels = {"Fields discovered","Flags placed","Correct flags","Rounds played","Current streak","Longest streak","Best streak • Infinite","Best streak • Classic","Best streak • Brutal","Best streak • Hardcore","Combo points","Time explored","Achievements"};
+            String[] values = {String.valueOf(discoveredTotal),String.valueOf(flagsPlacedTotal),String.valueOf(correctFlagsTotal),String.valueOf(roundsPlayed),String.valueOf(currentStreak),String.valueOf(longestStreak),String.valueOf(bestModeStreak[0]),String.valueOf(bestModeStreak[1]),String.valueOf(bestModeStreak[2]),String.valueOf(bestModeStreak[3]),String.valueOf(comboPoints),formatTime(getElapsed()),achievements.size() + " / " + ACHIEVEMENT_IDS.length};
             for (int i = 0; i < labels.length; i++) {
                 float y = card.top + dp(132 + i * 54) - menuScroll;
                 if (y < card.top + dp(108) || y > card.bottom + dp(28)) continue;
@@ -1207,7 +1207,7 @@ public class MinesweeperView extends View {
                     if (Math.abs(totalDy) > dp(7)) menuDragging = true;
                     if (menuDragging) {
                         menuScroll += Math.round(menuLastY - y);
-                        int count = screen == ACHIEVEMENTS ? ACHIEVEMENT_IDS.length : screen == STATS ? 11 : (shopFormsTab ? FLAG_FORMS.length : THEMES.length);
+                        int count = screen == ACHIEVEMENTS ? ACHIEVEMENT_IDS.length : screen == STATS ? 13 : (shopFormsTab ? FLAG_FORMS.length : THEMES.length);
                         int contentHeight = count * (screen == ACHIEVEMENTS ? 44 : screen == STATS ? 54 : 38) + 20;
                         int viewportHeight = Math.max(0, Math.round(card.height() - dp(165)));
                         int maxScroll = Math.max(0, Math.round(dp(contentHeight) - viewportHeight));
