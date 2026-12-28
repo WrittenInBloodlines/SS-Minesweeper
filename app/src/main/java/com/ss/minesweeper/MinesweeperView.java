@@ -83,7 +83,7 @@ public class MinesweeperView extends View {
     private long activeSince = 0L;
     private long discoveredTotal = 0L;
     private long flagsPlacedTotal = 0L;
-    private long correctFlagsTotal = 0L, roundsPlayed = 0L, currentStreak = 0L, longestStreak = 0L, comboPoints = 0L;
+    private long correctFlagsTotal = 0L, roundsPlayed = 0L, currentStreak = 0L, longestStreak = 0L, comboPoints = 0L, hardcoreFieldsDiscovered = 0L;
     private final long[] bestModeStreak = new long[4];
     private static final String[] ACHIEVEMENT_IDS = {"first_field","first_flag","correct_flags_10","correct_flags_50","hardcore_100","streak_10","streak_25","rounds_5","classic_round","brutal_round","fields_100","fields_500","fields_1000","fields_2500","fields_5000","fields_10000","fields_15000"};
     private static final String[] ACHIEVEMENT_NAMES = {"First Steps","Bullseye","Sharp Eyes","Flag Master","Hardcore Explorer","On a Roll","Unstoppable","Regular Explorer","Classic Conqueror","Brutal Survivor","100 Fields Discovered","500 Fields Discovered","1,000 Fields Discovered","2,500 Fields Discovered","5,000 Fields Discovered","10,000 Fields Discovered","15,000 Fields Discovered"};
@@ -119,6 +119,7 @@ public class MinesweeperView extends View {
         discoveredTotal = prefs.getLong("discovered", 0L);
         flagsPlacedTotal = prefs.getLong("flags_placed", 0L);
         correctFlagsTotal = prefs.getLong("correct_flags", 0L);
+        hardcoreFieldsDiscovered = prefs.getLong("hardcore_fields", 0L);
         roundsPlayed = prefs.getLong("rounds_played", 0L);
         currentStreak = prefs.getLong("current_streak", 0L);
         longestStreak = prefs.getLong("longest_streak", 0L);
@@ -180,6 +181,7 @@ public class MinesweeperView extends View {
         e.putLong("discovered", discoveredTotal);
         e.putLong("flags_placed", flagsPlacedTotal);
         e.putLong("correct_flags", correctFlagsTotal);
+        e.putLong("hardcore_fields", hardcoreFieldsDiscovered);
         e.putLong("rounds_played", roundsPlayed);
         e.putLong("current_streak", currentStreak);
         e.putLong("longest_streak", longestStreak);
@@ -484,6 +486,7 @@ public class MinesweeperView extends View {
     }
 
     private void registerSafeDiscovery() {
+        if (livesMode == 2) hardcoreFieldsDiscovered++;
         currentStreak++;
         comboPoints += Math.min(5L, 1L + (currentStreak - 1L) / 5L);
         if (currentStreak > longestStreak) longestStreak = currentStreak;
@@ -491,7 +494,7 @@ public class MinesweeperView extends View {
         if (currentStreak > bestModeStreak[category]) bestModeStreak[category] = currentStreak;
         if (currentStreak >= 10) unlockAchievement("streak_10");
         if (currentStreak >= 25) unlockAchievement("streak_25");
-        if (livesMode == 2 && discoveredTotal >= 100) unlockAchievement("hardcore_100");
+        if (hardcoreFieldsDiscovered >= 100) unlockAchievement("hardcore_100");
         saveProgress();
     }
 
